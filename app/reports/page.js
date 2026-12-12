@@ -1,7 +1,7 @@
 'use client';
 
 // Import React hooks for state and effects
-import { useState, useMemo } from 'react';
+import { useState, useMemo, Suspense } from 'react';
 
 // Initial mock sales data simulating database records
 const initialSales = [
@@ -20,6 +20,15 @@ const initialSales = [
 ];
 
 export default function ReportsPage() {
+  return (
+    // Wrap page in Suspense to avoid prerender errors
+    <Suspense fallback={<div>Loading...</div>}>
+      <ReportsContent />
+    </Suspense>
+  );
+}
+
+function ReportsContent() {
   // State for filter selection: Today, Week, Month
   const [filter, setFilter] = useState('Month');
   // State for search input value
