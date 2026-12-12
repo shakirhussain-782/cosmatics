@@ -19,10 +19,18 @@ export default function DashboardPage() {
   const [name, setName] = useState('');
   // State for new product price input value
   const [price, setPrice] = useState('');
+  // State for new product front image URL input value
+  const [frontImage, setFrontImage] = useState('');
+  // State for new product back image URL input value
+  const [backImage, setBackImage] = useState('');
+  // State for new product description input value
+  const [description, setDescription] = useState('');
   // State for validation error when saving a product
   const [saveError, setSaveError] = useState('');
   // State for success message after saving a product
   const [saved, setSaved] = useState(false);
+  // State to track saving while the admin product is posted to MongoDB
+  const [isSaving, setIsSaving] = useState(false);
 
   // Load saved products from MongoDB through the products API on page mount
   useEffect(() => {
@@ -79,6 +87,30 @@ export default function DashboardPage() {
     setSaveError('');
   };
 
+  // Handle front image URL input change
+  const handleFrontImageChange = (e) => {
+    // Save typed front image URL value
+    setFrontImage(e.target.value);
+    // Clear previous validation error
+    setSaveError('');
+  };
+
+  // Handle back image URL input change
+  const handleBackImageChange = (e) => {
+    // Save typed back image URL value
+    setBackImage(e.target.value);
+    // Clear previous validation error
+    setSaveError('');
+  };
+
+  // Handle description input change
+  const handleDescriptionChange = (e) => {
+    // Save typed description value
+    setDescription(e.target.value);
+    // Clear previous validation error
+    setSaveError('');
+  };
+
   // Handle add product form submission by saving the product to MongoDB
   const handleSubmit = async (e) => {
     // Prevent default form reload
@@ -100,16 +132,18 @@ export default function DashboardPage() {
       return;
     }
 
+    // Start saving the entered product to MongoDB
+    setIsSaving(true);
     // Start the save request inside a try block so failures show on the page
     try {
-      // Send the entered name and price to the MongoDB-backed API route
+      // Send the entered product fields to the MongoDB-backed API route
       const response = await fetch('/api/products', {
         // Send the product data as a POST request
         method: 'POST',
         // Declare that the request body is JSON
         headers: { 'Content-Type': 'application/json' },
-        // Send the entered name and price as a JSON string to the API route
-        body: JSON.stringify({ title: name, name, price: Number(price) }),
+        // Send every entered admin field as a JSON string to the API route
+        body: JSON.stringify({ title: name, name, price: Number(price), frontImage, backImage, description }),
       // Close the fetch options passed to the products API
       });
 
@@ -131,11 +165,21 @@ export default function DashboardPage() {
       // Clear form fields after saving
       setName('');
       setPrice('');
+      // Clear the front image field after saving to MongoDB
+      setFrontImage('');
+      // Clear the back image field after saving to MongoDB
+      setBackImage('');
+      // Clear the description field after saving to MongoDB
+      setDescription('');
     // Handle network failures while saving the product to MongoDB
     } catch (err) {
       // Show the save failure message in the add product form
       setSaveError(err.message || 'Failed to save product to MongoDB');
-    // Close the catch block for the dashboard save request
+    // Finish the saving state after success or failure
+    } finally {
+      // Stop the saving indicator after the request finishes
+      setIsSaving(false);
+    // Close the finally block for the dashboard save request
     }
   // Close the dashboard add product submit handler
   };
@@ -193,26 +237,20 @@ export default function DashboardPage() {
         {/* Success message shown after product is saved */}
         {saved && <div style={{ color: 'green', marginBottom: '10px' }}>Product added successfully</div>}
 
-        {/* Form to add a new product */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        {/* Admin form to add a new product to MongoDB */}
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '500px' }}>
           {/* Name input field */}
-          <input
-            type="text"
-            placeholder="Product name"
-            value={name}
-            onChange={handleNameChange}
-            style={{ padding: '8px', flex: 1 }}
-          />
+          <input type="text" placeholder="Product name" value={name} onChange={handleNameChange} style={{ padding: '8px' }} />
           {/* Price input field */}
-          <input
-            type="number"
-            placeholder="Price"
-            value={price}
-            onChange={handlePriceChange}
-            style={{ padding: '8px', width: '120px' }}
-          />
-          {/* Submit button to save product */}
-          <button type="submit" style={{ padding: '8px 16px' }}>Add Product</button>
+          <input type="number" placeholder="Price" value={price} onChange={handlePriceChange} style={{ padding: '8px' }} />
+          {/* Front image URL input field */}
+          <input type="text" placeholder="Front image URL" value={frontImage} onChange={handleFrontImageChange} style={{ padding: '8px' }} />
+          {/* Back image URL input field */}
+          <input type="text" placeholder="Back image URL" value={backImage} onChange={handleBackImageChange} style={{ padding: '8px' }} />
+          {/* Description input field */}
+          <input type="text" placeholder="Description" value={description} onChange={handleDescriptionChange} style={{ padding: '8px' }} />
+          {/* Submit button to save the admin product to MongoDB */}
+          <button type="submit" disabled={isSaving} style={{ padding: '10px', backgroundColor: isSaving ? '#999' : '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: isSaving ? 'not-allowed' : 'pointer' }}>{isSaving ? 'Saving...' : 'Add Product'}</button>
         </form>
       </section>
     </div>

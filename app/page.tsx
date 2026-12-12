@@ -141,7 +141,7 @@ export default function Home() {
         <div className="max-w-4xl mx-auto">
           <h1 className="text-4xl md:text-5xl font-bold text-pink-700 mb-4">Welcome to Cosmatics</h1>
           <p className="text-lg text-gray-700 mb-8">Beauty products that care for your skin and hair.</p>
-          <Button href="/products">Shop Now</Button>
+          <Button href="/shop">Shop Now</Button>
         </div>
       </section>
 
