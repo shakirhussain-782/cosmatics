@@ -3,6 +3,9 @@
 // Import React hooks for the signup form state
 import { useState } from 'react';
 
+// Import the router so successful signups can be sent to the signin page
+import { useRouter } from 'next/navigation';
+
 // Main signup page component that registers users in MongoDB
 export default function SignUpPage() {
   // State: string for the entered user name
@@ -17,6 +20,8 @@ export default function SignUpPage() {
   const [message, setMessage] = useState('');
   // State: boolean to disable the button while signup is saving
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Router used to send newly registered users to the signin page
+  const router = useRouter();
 
   // Function to save the entered user through the signup API
   const handleSubmit = async (e) => {
@@ -60,6 +65,8 @@ export default function SignUpPage() {
       setEmail('');
       // Clear the password field after the user is saved
       setPassword('');
+      // Send the newly registered user to the signin page
+      router.push('/signin');
     // Handle network failures while calling the signup API
     } catch (err) {
       // Show the signup failure message on the page

@@ -10,6 +10,9 @@ import connectDB from '../../../../lib/mongodb';
 // Import the User model so registered users can be checked in MongoDB
 import User from '../../../../models/User';
 
+// Import the token helper that creates the signed login session cookie
+import { createAuthToken } from '../../../../lib/auth';
+
 // Handle POST requests by checking email and password against MongoDB
 export async function POST(request) {
   // Start the signin inside a try block so errors return JSON
@@ -49,14 +52,20 @@ export async function POST(request) {
     // Close the wrong password block
     }
 
-    // Return success with public user fields only (never the password)
-    return NextResponse.json({
+    // Build the success JSON response for the signed-in user
+    const response = NextResponse.json({
       // Tell the signin page the credentials were accepted
       message: 'Signin successful',
       // Send public user details without any password data
       user: { id: user._id.toString(), name: user.name, email: user.email },
     // Close the JSON response body object
     });
+    // Create the signed session token stored in the login cookie
+    const token = createAuthToken(user);
+    // Set the httpOnly session cookie checked by the login gate proxy
+    response.cookies.set('auth_token', token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7 });
+    // Return the success response together with the session cookie
+    return response;
   // Handle validation and database errors with JSON responses
   } catch (error) {
     // Return a server error status with a readable error message

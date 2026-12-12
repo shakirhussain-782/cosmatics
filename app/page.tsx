@@ -7,6 +7,12 @@ import { connection } from "next/server";
 import connectDB from "../lib/mongodb";
 // Import the Product model so the home page can read saved products
 import Product from "../models/Product";
+// Import cookies so the home navbar can read the signed-in session
+import { cookies } from "next/headers";
+// Import the token verifier that checks the login session cookie
+import { verifyAuthToken } from "../lib/auth";
+// Import the client logout button that clears the session cookie
+import LogoutButton from "./components/LogoutButton";
 
 // Navigation links pointing to all shop pages
 const navLinks = [
@@ -73,6 +79,34 @@ async function BestSellingProducts() {
 // Close the best selling products component
 }
 
+// Show the signed-in user name and logout button in the home navbar
+async function UserBar() {
+  // Wait for a real request so the session cookie is read at runtime
+  await connection();
+  // Read the auth token cookie set by the signin API
+  const token = (await cookies()).get("auth_token")?.value;
+  // Verify the session token before trusting its user name
+  const user = verifyAuthToken(token);
+  // Hide the user bar when there is no valid signed-in session
+  if (!user) {
+    // Render nothing for signed-out visitors in the navbar
+    return null;
+  }
+  // Render the user name and logout button for signed-in users
+  return (
+    // Signed-in user bar with name and logout action on the right
+    <div className="flex items-center gap-3">
+      {/* Signed-in user name read from the verified session token */}
+      <span className="text-sm font-medium text-gray-700">{user.name}</span>
+      {/* Logout button that clears the session and returns to signin */}
+      <LogoutButton />
+    {/* Close the signed-in user bar container */}
+    </div>
+  // Close the user bar return statement
+  );
+// Close the user bar component
+}
+
 // Product card component reused for best selling products
 function ProductCard({ product }: { product: { id: string; name: string; price: number; image: string } }) {
   // Card container with equal height, clean shadow, and hover zoom support
@@ -129,6 +163,12 @@ export default function Home() {
                 </Link>
               ))}
             </div>
+            {/* Signed-in user name and logout streamed into the home navbar */}
+            <Suspense fallback={null}>
+              {/* User bar that reads the verified login session */}
+              <UserBar />
+            {/* Close the Suspense boundary around the user bar */}
+            </Suspense>
             <div className="md:hidden">
               <button className="text-gray-600">☰</button>
             </div>

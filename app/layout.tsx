@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-// Import Suspense so the Clerk session checks can stream in after prerendering
-import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 // Import the chatbot widget so it can be shown on every page
 import ChatBot from "./components/ChatBot";
-// Import Clerk components for the provider and signed-in user menu
-import { ClerkProvider, Show, UserButton } from "@clerk/nextjs";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,46 +27,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       {/* Body contains the current page plus the chatbot widget on all pages */}
       <body className="min-h-full flex flex-col">
-        {/* Clerk provider supplies authentication state to every page */}
-        <ClerkProvider>
-          {/* Header with shop name and Clerk sign-in controls on every page */}
-          <header className="bg-pink-50 border-b border-pink-100">
-            {/* Header row with the shop name on the left and auth buttons on the right */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
-              {/* Shop name linking back to the home page */}
-              <a href="/" className="text-lg font-bold text-pink-600">Cosmatics</a>
-              {/* Authentication controls shown based on the Clerk sign-in state */}
-              <div className="flex items-center gap-3 text-sm font-medium">
-                {/* Sign-in and sign-up links shown only while signed out */}
-                <Suspense fallback={<><a href="/signin" className="px-4 py-2 border border-pink-600 text-pink-600 rounded-lg hover:bg-pink-50 transition-colors">Sign in</a><a href="/signup" className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors">Sign up</a></>}>
-                  {/* Clerk session check that decides which auth links to show */}
-                  <Show when="signed-out">
-                  {/* Link to the MongoDB signin page for returning users */}
-                  <a href="/signin" className="px-4 py-2 border border-pink-600 text-pink-600 rounded-lg hover:bg-pink-50 transition-colors">Sign in</a>
-                  {/* Link to the MongoDB signup page for new users */}
-                  <a href="/signup" className="px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors">Sign up</a>
-                {/* Close the signed-out authentication links */}
-                </Show>
-                {/* User avatar menu shown only while signed in */}
-                <Show when="signed-in">
-                  {/* Clerk user button with profile and sign-out menu */}
-                  <UserButton />
-                {/* Close the signed-in authentication controls */}
-                </Show>
-                {/* Close the Suspense boundary around the Clerk session checks */}
-                </Suspense>
-              {/* Close the authentication controls container */}
-              </div>
-            {/* Close the header row container */}
-            </div>
-          {/* Close the site header */}
-          </header>
-          {/* Current page content */}
-          {children}
-          {/* Chatbot widget shown at the bottom right of every page */}
-          <ChatBot />
-        {/* Close the Clerk provider wrapping every page */}
-        </ClerkProvider>
+        {/* Header with only the shop name and no sign-in or sign-up buttons */}
+        <header className="bg-pink-50 border-b border-pink-100">
+          {/* Header row holding the shop name on the welcome pages */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-14">
+            {/* Shop name linking back to the home page */}
+            <a href="/" className="text-lg font-bold text-pink-600">Cosmatics</a>
+          {/* Close the header row container */}
+          </div>
+        {/* Close the site header */}
+        </header>
+        {/* Current page content */}
+        {children}
+        {/* Chatbot widget shown at the bottom right of every page */}
+        <ChatBot />
       </body>
     </html>
   );

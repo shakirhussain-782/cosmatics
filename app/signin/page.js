@@ -93,7 +93,7 @@ export default function SignInPage() {
       </form>
 
       {/* Link to the signup page for users without an account */}
-      <p style={{ textAlign: 'center', marginTop: '16px' }}>Don&apos;t have an account? <a href="/signup" style={{ color: '#e91e63' }}>Sign up</a></p>
+      <p style={{ textAlign: 'center', marginTop: '16px' }}>New user? <a href="/signup" style={{ color: '#e91e63' }}>Sign up</a></p>
     {/* Close the signin page container */}
     </div>
   // Close the signin page return statement
