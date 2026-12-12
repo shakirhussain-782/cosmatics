@@ -1,28 +1,20 @@
 'use client';
 
-// Import React hooks for state management
-import { useState } from 'react';
+// Import React hooks for state management and loading products on mount
+import { useEffect, useState } from 'react';
 
-// Local dummy product data instead of API fetch
-const dummyProducts = [
-  { id: '1', name: 'Lipstick', price: 1200 },
-  { id: '2', name: 'Foundation', price: 2500 },
-  { id: '3', name: 'Face Wash', price: 900 },
-];
+// Start with no products so only MongoDB-saved products are ever shown
+const initialProducts = [];
 
-// Local dummy customer data instead of API fetch
-const dummyCustomers = [
-  { id: 'c1', name: 'Alice', phone: '1234567890' },
-  { id: 'c2', name: 'Bob', phone: '0987654321' },
-  { id: 'c3', name: 'Charlie', phone: '1122334455' },
-];
+// Start with no customers so no default customers are ever shown
+const initialCustomers = [];
 
 // Dashboard page route - same root layout wraps all pages
 export default function DashboardPage() {
-  // State for list of products from local dummy data
-  const [products, setProducts] = useState(dummyProducts);
-  // State for list of customers from local dummy data
-  const [customers, setCustomers] = useState(dummyCustomers);
+  // State for list of products loaded from MongoDB
+  const [products, setProducts] = useState(initialProducts);
+  // State for list of customers starting from an empty list
+  const [customers, setCustomers] = useState(initialCustomers);
   // State for new product name input value
   const [name, setName] = useState('');
   // State for new product price input value
@@ -31,6 +23,38 @@ export default function DashboardPage() {
   const [saveError, setSaveError] = useState('');
   // State for success message after saving a product
   const [saved, setSaved] = useState(false);
+
+  // Load saved products from MongoDB through the products API on page mount
+  useEffect(() => {
+    // Define the async loader that reads products for the cosmatics2 database
+    const loadProducts = async () => {
+      // Start the fetch inside a try block so failures keep the list empty
+      try {
+        // Request products from the MongoDB-backed API route
+        const response = await fetch('/api/products');
+        // Stop loading products when the API does not return a successful response
+        if (!response.ok) {
+          // Exit the loader and keep the empty product list
+          return;
+        }
+
+        // Read the saved products from the JSON API response
+        const data = await response.json();
+        // Store the MongoDB products so the dashboard survives a page refresh
+        setProducts(Array.isArray(data) ? data : []);
+      // Handle any failure while loading products from MongoDB
+      } catch {
+        // Keep the empty product list when MongoDB cannot be reached
+        setProducts([]);
+      // Close the catch block for the dashboard products request
+      }
+    // Close the async dashboard products loader function
+    };
+
+    // Start loading products as soon as the dashboard page mounts
+    loadProducts();
+  // Run the loader only once when the dashboard page first mounts
+  }, []);
 
   // Compute total number of products from local data
   const totalProducts = products.length;
@@ -55,8 +79,8 @@ export default function DashboardPage() {
     setSaveError('');
   };
 
-  // Handle add product form submission
-  const handleSubmit = (e) => {
+  // Handle add product form submission by saving the product to MongoDB
+  const handleSubmit = async (e) => {
     // Prevent default form reload
     e.preventDefault();
     // Reset validation error before checking
@@ -76,14 +100,44 @@ export default function DashboardPage() {
       return;
     }
 
-    // Add new product to local products list
-    const newProduct = { id: String(Date.now()), name, price: Number(price) };
-    setProducts([...products, newProduct]);
-    // Mark product as saved
-    setSaved(true);
-    // Clear form fields after saving
-    setName('');
-    setPrice('');
+    // Start the save request inside a try block so failures show on the page
+    try {
+      // Send the entered name and price to the MongoDB-backed API route
+      const response = await fetch('/api/products', {
+        // Send the product data as a POST request
+        method: 'POST',
+        // Declare that the request body is JSON
+        headers: { 'Content-Type': 'application/json' },
+        // Send the entered name and price as a JSON string to the API route
+        body: JSON.stringify({ title: name, name, price: Number(price) }),
+      // Close the fetch options passed to the products API
+      });
+
+      // Read the parsed API response body before checking its status
+      const savedProduct = await response.json().catch(() => ({}));
+
+      // Stop without adding a row when MongoDB did not save the product
+      if (!response.ok) {
+        // Show the API validation or database error in the form
+        setSaveError(savedProduct.error || 'Failed to save product to MongoDB');
+        // Exit the submit handler after showing the save error
+        return;
+      }
+
+      // Add the MongoDB-saved product to the top of the dashboard list
+      setProducts((prevProducts) => [{ ...savedProduct, id: savedProduct.id || savedProduct._id }, ...prevProducts]);
+      // Mark product as saved
+      setSaved(true);
+      // Clear form fields after saving
+      setName('');
+      setPrice('');
+    // Handle network failures while saving the product to MongoDB
+    } catch (err) {
+      // Show the save failure message in the add product form
+      setSaveError(err.message || 'Failed to save product to MongoDB');
+    // Close the catch block for the dashboard save request
+    }
+  // Close the dashboard add product submit handler
   };
 
   // Render the dashboard page
@@ -111,13 +165,18 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Product list section from local data */}
+      {/* Product list section from MongoDB */}
       <section style={{ marginBottom: '30px' }}>
         <h2>Products</h2>
-        {/* Map over products and render a row for each */}
+        {/* Show the empty message when MongoDB has no saved products */}
+        {products.length === 0 && (
+          <p style={{ padding: '10px', color: '#666' }}>No products found, please add new product</p>
+        )}
+        {/* Map over MongoDB products and render a row for each */}
         {products.map((product) => (
           <div key={product.id} style={{ padding: '10px', borderBottom: '1px solid #eee' }}>
-            <strong>{product.name}</strong> - ${product.price}
+            {/* Show the saved title or fall back to the saved name */}
+            <strong>{product.title || product.name}</strong> - ${product.price}
           </div>
         ))}
       </section>

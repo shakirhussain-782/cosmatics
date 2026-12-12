@@ -3,21 +3,8 @@
 // Import React hooks for state and effects
 import { useState, useMemo, Suspense } from 'react';
 
-// Initial mock sales data simulating database records
-const initialSales = [
-  { id: 's1', product: 'Face Cream', price: 120, quantity: 2, date: '2026-12-01', customer: 'Alice' },
-  { id: 's2', product: 'Lipstick', price: 80, quantity: 5, date: '2026-12-02', customer: 'Bob' },
-  { id: 's3', product: 'Shampoo', price: 150, quantity: 1, date: '2026-12-02', customer: 'Charlie' },
-  { id: 's4', product: 'Lotion', price: 100, quantity: 3, date: '2026-12-03', customer: 'Alice' },
-  { id: 's5', product: 'Face Cream', price: 120, quantity: 4, date: '2026-12-04', customer: 'Bob' },
-  { id: 's6', product: 'Lipstick', price: 80, quantity: 2, date: '2026-12-05', customer: 'Charlie' },
-  { id: 's7', product: 'Shampoo', price: 150, quantity: 3, date: '2026-12-05', customer: 'Alice' },
-  { id: 's8', product: 'Lotion', price: 100, quantity: 1, date: '2026-12-06', customer: 'Bob' },
-  { id: 's9', product: 'Face Cream', price: 120, quantity: 2, date: '2026-12-07', customer: 'Charlie' },
-  { id: 's10', product: 'Lipstick', price: 80, quantity: 6, date: '2026-12-08', customer: 'Alice' },
-  { id: 's11', product: 'Shampoo', price: 150, quantity: 2, date: '2026-12-08', customer: 'Bob' },
-  { id: 's12', product: 'Lotion', price: 100, quantity: 4, date: '2026-12-09', customer: 'Charlie' },
-];
+// Start with no sales records so no default products appear in reports
+const initialSales = [];
 
 export default function ReportsPage() {
   return (

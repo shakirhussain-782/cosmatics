@@ -3,8 +3,7 @@
 // Import React hooks for managing state and side effects
 import { useState, useEffect } from 'react';
 
-// MongoDB connection URI from environment variable with local fallback
-const MONGODB_URI = process.env.NEXT_PUBLIC_MONGODB_URI || 'mongodb://localhost:27017/cosmatics';
+// MongoDB is connected on the server through MONGODB_URI for the cosmatics2 database
 
 // Customer model fields: name, phone, total orders, and linked orders reference
 const customerFields = ['name', 'phone', 'totalOrders', 'orders'];

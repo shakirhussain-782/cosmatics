@@ -3,32 +3,21 @@
 // Import React hooks for state, effects, and transitions
 import { useState, useEffect, useTransition } from 'react';
 
-// Cache object to store product list for fast loading
+// Cache object to store the last MongoDB product list loaded by this page
 const productCache = { data: null, timestamp: 0 };
-// Cache validity duration in milliseconds (5 minutes)
-const CACHE_DURATION = 5 * 60 * 1000;
 
-// Simulated products fetched from an API or database
-const allProducts = [
-  { id: '1', name: 'Face Cream', price: 120, stock: 50 },
-  { id: '2', name: 'Lipstick', price: 80, stock: 30 },
-  { id: '3', name: 'Shampoo', price: 150, stock: 20 },
-  { id: '4', name: 'Lotion', price: 100, stock: 40 },
-];
+// Start with no products so only MongoDB-saved products can be ordered
+const initialProducts = [];
 
-// Simulated customers fetched from a database
-const allCustomers = [
-  { id: 'c1', name: 'Alice', phone: '1234567890' },
-  { id: 'c2', name: 'Bob', phone: '0987654321' },
-  { id: 'c3', name: 'Charlie', phone: '1122334455' },
-];
+// Start with no customers so no default customers are ever shown
+const initialCustomers = [];
 
 // Initial empty orders array simulating database records
 const initialOrders = [];
 
 export default function OrdersPage() {
-  // State for list of products used in order creation dropdown
-  const [products, setProducts] = useState([]);
+  // State for list of products loaded from MongoDB for the order dropdown
+  const [products, setProducts] = useState(initialProducts);
   // State for list of customers used in order creation dropdown
   const [customers, setCustomers] = useState([]);
   // State for list of all orders shown in the table
@@ -52,23 +41,39 @@ export default function OrdersPage() {
   useEffect(() => {
     // Async function to load reference data for order creation
     const loadReferenceData = async () => {
+      // Start loading reference data inside a try block so failures show on the page
       try {
-        const now = Date.now();
-        // Use cached products if still valid to avoid refetching
-        if (productCache.data && now - productCache.timestamp < CACHE_DURATION) {
-          // Set products from cache for fast loading
-          setProducts(productCache.data);
-        } else {
-          // TODO: fetch products from GET /api/products endpoint
-          // Simulate fetching products from an API
-          setProducts(allProducts);
-          // Update cache with fresh product data and timestamp
-          productCache.data = allProducts;
-          productCache.timestamp = now;
+        // Request saved products from the MongoDB-backed API route
+        const response = await fetch('/api/products');
+        // Stop with a clear message when the API does not return products
+        if (!response.ok) {
+          // Throw an error that the catch block below will display
+          throw new Error('Failed to load products from MongoDB');
         }
-        // TODO: fetch customers from GET /api/customers endpoint
-        // Simulate fetching customers from a database
-        setCustomers(allCustomers);
+
+        // Read the saved products from the JSON API response
+        const data = await response.json();
+        // Guard against non-array API responses before storing products
+        const list = Array.isArray(data) ? data : initialProducts;
+        // Normalise saved products so the dropdown always has id, name, and stock
+        const normalised = list.map((item) => ({
+          // Keep every MongoDB field returned by the products API
+          ...item,
+          // Use the plain id or MongoDB _id as the dropdown value
+          id: item.id || item._id,
+          // Use title or fall back to name for the dropdown label
+          name: item.title || item.name || '',
+          // Use saved stock or fall back to zero when stock was not entered
+          stock: typeof item.stock === 'number' ? item.stock : 0,
+        // Close the normalised order product object
+        }));
+        // Store MongoDB products for the order creation dropdown
+        setProducts(normalised);
+        // Update cache with fresh product data and timestamp
+        productCache.data = normalised;
+        productCache.timestamp = Date.now();
+        // Keep the customer list empty until a customers API exists
+        setCustomers(initialCustomers);
         // Load existing orders from database
         setOrders(initialOrders);
       } catch (err) {
@@ -124,8 +129,8 @@ export default function OrdersPage() {
         // Show error if product not found
         throw new Error('Product not found');
       }
-      // Check if requested quantity exceeds available stock
-      if (qty > product.stock) {
+      // Check stock only when the saved product actually tracks stock above zero
+      if (product.stock > 0 && qty > product.stock) {
         // Show error if stock is low
         throw new Error(`Stock is low. Only ${product.stock} items available`);
       }
@@ -259,6 +264,10 @@ export default function OrdersPage() {
               </option>
             ))}
           </select>
+          {/* Show the empty message when MongoDB has no saved products */}
+          {products.length === 0 && (
+            <p style={{ color: '#666' }}>No products found, please add new product</p>
+          )}
           {/* Quantity input field */}
           <input
             type="number"

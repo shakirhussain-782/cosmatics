@@ -1,7 +1,7 @@
 'use client';
 
-// Import React hooks for state management
-import { useState } from 'react';
+// Import React hooks for state management and loading products on mount
+import { useEffect, useState } from 'react';
 
 // Reusable ProductCard component with flip effect - receives product data and addToCart function via props
 function ProductCard({ product, onAddToCart }) {
@@ -165,9 +165,69 @@ export default function ProductsPage() {
   const [description, setDescription] = useState('');
   // State: boolean to track validation error when adding product
   const [saveError, setSaveError] = useState('');
+  // State: boolean to track loading while products are fetched from MongoDB
+  const [loading, setLoading] = useState(true);
+  // State: string to store any error returned while loading products from MongoDB
+  const [loadError, setLoadError] = useState('');
+  // State: boolean to track saving while a new product is posted to MongoDB
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Function to add a new product to the list
-  const handleAddProduct = (e) => {
+  // Load saved products from MongoDB through the products API on page mount
+  useEffect(() => {
+    // Define the async loader that reads products for the cosmatics2 database
+    const loadProducts = async () => {
+      // Start loading before the products request begins
+      setLoading(true);
+      // Clear any previous loading error before fetching again
+      setLoadError('');
+      // Start the fetch inside a try block so failures can be shown on the page
+      try {
+        // Request products from the MongoDB-backed API route
+        const response = await fetch('/api/products');
+        // Stop with a clear message when the API does not return products
+        if (!response.ok) {
+          // Throw an error that the catch block below will display
+          throw new Error('Failed to load products from MongoDB');
+        }
+
+        // Read the saved products from the JSON API response
+        const data = await response.json();
+        // Normalise saved products so older and newer field names both render
+        const normalised = data.map((product) => ({
+          // Keep the MongoDB id as the card key and cart identifier
+          ...product,
+          // Use title or fall back to name when rendering the card title
+          title: product.title || product.name || '',
+          // Use frontImage or fall back to the single image field
+          frontImage: product.frontImage || product.image || '',
+          // Use backImage or fall back to the front image for the flip side
+          backImage: product.backImage || product.frontImage || product.image || '',
+        // Close the normalised product object mapping
+        }));
+        // Store the MongoDB products so they remain after a page refresh
+        setProducts(normalised);
+      // Handle any failure while loading products from MongoDB
+      } catch (err) {
+        // Keep the catalogue empty when MongoDB loading fails
+        setProducts([]);
+        // Show the loading failure message above the empty catalogue
+        setLoadError(err.message);
+      // Finish loading after success or failure of the products request
+      } finally {
+        // Stop the loading indicator after the request finishes
+        setLoading(false);
+      // Close the finally block for the products request
+      }
+    // Close the async products loader function
+    };
+
+    // Start loading products as soon as the catalogue page mounts
+    loadProducts();
+  // Run the loader only once when the catalogue page first mounts
+  }, []);
+
+  // Function to save a new product to MongoDB through the products API
+  const handleAddProduct = async (e) => {
     // Prevent default form reload
     e.preventDefault();
     // Reset validation error
@@ -201,25 +261,84 @@ export default function ProductsPage() {
       return;
     }
 
-    // Create new product object with all fields
-    const newProduct = {
-      id: Date.now().toString(),
-      title,
-      price: Number(price),
-      frontImage,
-      backImage,
-      description: description || 'No description available',
-      rating: { rate: 0, count: 0 }
-    };
+    // Start saving the new product to MongoDB
+    setIsSaving(true);
+    // Start the save request inside a try block so failures show on the page
+    try {
+      // Send the entered product fields to the MongoDB-backed API route
+      const response = await fetch('/api/products', {
+        // Send the product data as a POST request
+        method: 'POST',
+        // Declare that the request body is JSON
+        headers: { 'Content-Type': 'application/json' },
+        // Send the entered fields as a JSON string to the API route
+        body: JSON.stringify({
+          // Send the entered product title to MongoDB
+          title,
+          // Send the entered price as a number to MongoDB
+          price: Number(price),
+          // Send the entered front image URL to MongoDB
+          frontImage,
+          // Send the entered back image URL to MongoDB
+          backImage,
+          // Send the entered description or an empty string to MongoDB
+          description: description || '',
+        // Close the JSON body sent to the products API
+        }),
+      // Close the fetch options passed to the products API
+      });
 
-    // Add new product to products list
-    setProducts([...products, newProduct]);
-    // Clear form fields after adding
-    setTitle('');
-    setPrice('');
-    setFrontImage('');
-    setBackImage('');
-    setDescription('');
+      // Read the parsed API response body before checking its status
+      const saved = await response.json().catch(() => ({}));
+
+      // Stop without adding a card when MongoDB did not save the product
+      if (!response.ok) {
+        // Show the API validation or database error in the form
+        setSaveError(saved.error || 'Failed to save product to MongoDB');
+        // Exit the submit handler after showing the save error
+        return;
+      }
+
+      // Normalise the saved product so the flip card renders every field
+      const newProduct = {
+        // Keep every field returned by MongoDB for this saved product
+        ...saved,
+        // Use the MongoDB id returned by the API as the card key
+        id: saved.id || saved._id,
+        // Keep the saved title for the front and back card headings
+        title: saved.title || title,
+        // Keep the saved front image or fall back to the entered URL
+        frontImage: saved.frontImage || saved.image || frontImage,
+        // Keep the saved back image or fall back to the entered URL
+        backImage: saved.backImage || backImage,
+        // Keep the saved description or fall back to the entered text
+        description: saved.description || description || 'No description available',
+      // Close the normalised saved product object
+      };
+
+      // Add the MongoDB-saved product to the top of the products list
+      setProducts((prevProducts) => [newProduct, ...prevProducts]);
+      // Clear the title field after the product is saved to MongoDB
+      setTitle('');
+      // Clear the price field after the product is saved to MongoDB
+      setPrice('');
+      // Clear the front image field after the product is saved to MongoDB
+      setFrontImage('');
+      // Clear the back image field after the product is saved to MongoDB
+      setBackImage('');
+      // Clear the description field after the product is saved to MongoDB
+      setDescription('');
+    // Handle network failures while saving the product to MongoDB
+    } catch (err) {
+      // Show the save failure message in the add product form
+      setSaveError(err.message || 'Failed to save product to MongoDB');
+    // Finish the saving state after success or failure
+    } finally {
+      // Stop the saving indicator after the request finishes
+      setIsSaving(false);
+    // Close the finally block for the save request
+    }
+  // Close the add product submit handler function
   };
 
   // Handle new product title input change
@@ -339,7 +458,9 @@ export default function ProductsPage() {
 
   // Filter products based on search term
   const filteredProducts = products.filter(product =>
-    product.title.toLowerCase().includes(searchTerm.toLowerCase())
+    // Match the search text against title or name case-insensitively
+    (product.title || product.name || '').toLowerCase().includes(searchTerm.toLowerCase())
+  // Close the filtered products calculation
   );
 
   // Render main page
@@ -347,6 +468,16 @@ export default function ProductsPage() {
     <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', maxWidth: '1000px', margin: '0 auto' }}>
       {/* Page title */}
       <h1>Product Catalogue</h1>
+
+      {/* Loading error message shown when MongoDB products cannot be loaded */}
+      {loadError && (
+        <div style={{ color: 'red', marginBottom: '10px' }}>Error: {loadError}</div>
+      )}
+
+      {/* Loading message shown while MongoDB products are being fetched */}
+      {loading && (
+        <p style={{ textAlign: 'center', color: '#666', marginTop: '20px' }}>Loading products...</p>
+      )}
 
       {/* Search input */}
       <div style={{ marginBottom: '20px' }}>
@@ -419,9 +550,11 @@ export default function ProductsPage() {
           {/* Submit button to add product */}
           <button
             type="submit"
-            style={{ padding: '10px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+            disabled={isSaving}
+            style={{ padding: '10px', backgroundColor: isSaving ? '#999' : '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: isSaving ? 'not-allowed' : 'pointer' }}
           >
-            Add Product
+            {/* Show saving text while MongoDB stores the new product */}
+            {isSaving ? 'Saving...' : 'Add Product'}
           </button>
         </form>
       </section>
@@ -430,8 +563,8 @@ export default function ProductsPage() {
       <section style={{ marginBottom: '40px' }}>
         <h2>Products ({filteredProducts.length})</h2>
 
-        {/* Show empty state when no products available */}
-        {products.length === 0 && (
+        {/* Show empty state when MongoDB has no products to display */}
+        {!loading && products.length === 0 && (
           <p style={{ textAlign: 'center', color: '#666', marginTop: '20px' }}>No products found, please add new product</p>
         )}
 

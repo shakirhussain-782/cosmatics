@@ -17,20 +17,32 @@ export default function InventoryPage() {
   // String to store any error messages
   const [error, setError] = useState('');
 
-  // Function to fetch products from fake API using async/await
+  // Function to fetch MongoDB products from the products API using async/await
   const fetchProducts = async () => {
+    // Start the fetch inside a try block so failures can be shown on the page
     try {
-      // Fetch products from JSON placeholder API
-      const response = await fetch('https://fakestoreapi.com/products');
+      // Fetch saved products from the MongoDB-backed API route
+      const response = await fetch('/api/products');
       
       // Check if response is ok
       if (!response.ok) throw new Error('Failed to fetch products');
       
       // Parse JSON response to JavaScript array
       const data = await response.json();
-      
-      // Update products state with fetched data
-      setProducts(data);
+      // Guard against non-array API responses before storing products
+      const list = Array.isArray(data) ? data : [];
+      // Normalise saved products so title and image fields always exist
+      const normalised = list.map((product) => ({
+        // Keep every MongoDB field returned by the products API
+        ...product,
+        // Use title or fall back to name for the inventory card heading
+        title: product.title || product.name || '',
+        // Use the single image field or fall back to the front image URL
+        image: product.image || product.frontImage || '',
+      // Close the normalised inventory product object
+      }));
+      // Update products state with MongoDB products
+      setProducts(normalised);
     } catch (err) {
       // Set error message if fetch fails
       setError(err.message);
@@ -112,7 +124,12 @@ export default function InventoryPage() {
       
       {/* Products section */}
       <section style={{ marginBottom: '40px' }}>
+        {/* Products section heading */}
         <h2>Products</h2>
+        {/* Show the empty message when MongoDB has no saved products */}
+        {products.length === 0 && (
+          <p style={{ textAlign: 'center', color: '#666', marginTop: '20px' }}>No products found, please add new product</p>
+        )}
         
         {/* Grid container for product cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' }}>

@@ -18,9 +18,9 @@ function getReply(text: string): string {
   // Greeting reply
   if (message.includes('hello') || message.includes('hi')) return 'Hello! Welcome to Glow Beauty. How can I help you today?';
   // Price question reply
-  if (message.includes('price') || message.includes('cost')) return 'Our best sellers start from Rs.1000. You can see all prices on the Products page.';
+  if (message.includes('price') || message.includes('cost')) return 'You can see all product prices on the Products page.';
   // Product question reply
-  if (message.includes('product') || message.includes('lipstick') || message.includes('cream') || message.includes('shampoo')) return 'We have Face Cream, Lipstick, Shampoo and Lotion in Best Selling Products. Check the Products page for more.';
+  if (message.includes('product')) return 'Please check the Products page to see the products available right now.';
   // Delivery question reply
   if (message.includes('delivery') || message.includes('deliver')) return 'Delivery is available for all orders. Please place your order from the Products page.';
   // Order question reply

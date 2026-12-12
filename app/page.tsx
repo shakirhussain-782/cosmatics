@@ -1,4 +1,12 @@
 import Link from "next/link";
+// Import Suspense so the MongoDB product section can stream in after loading
+import { Suspense } from "react";
+// Import connection so this database section waits for a real request at runtime
+import { connection } from "next/server";
+// Import the MongoDB connection helper for the cosmatics2 database
+import connectDB from "../lib/mongodb";
+// Import the Product model so the home page can read saved products
+import Product from "../models/Product";
 
 // Navigation links pointing to all shop pages
 const navLinks = [
@@ -11,17 +19,59 @@ const navLinks = [
   { name: "Reports", href: "/reports" },
 ];
 
-// Best selling products displayed on the home page
-const bestProducts = [
-  // Face Cream entry with its unsplash image
-  { id: "p1", name: "Face Cream", price: 1200, image: "https://images.unsplash.com/photo-1556228720-195a672e8a03" },
-  // Lipstick entry with its unsplash image
-  { id: "p2", name: "Lipstick", price: 800, image: "https://images.unsplash.com/photo-1617229649830-3c949e1fabbe" },
-  // Shampoo entry with its unsplash image
-  { id: "p3", name: "Shampoo", price: 1500, image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e" },
-  // Lotion entry with its unsplash image
-  { id: "p4", name: "Lotion", price: 1000, image: "https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2" },
-];
+// Load the newest saved products from MongoDB for the home page section
+async function BestSellingProducts() {
+  // Wait for a real request so MongoDB data is always read at runtime
+  await connection();
+  // Start with an empty list so no default products are ever shown
+  let bestProducts: { id: string; name: string; price: number; image: string }[] = [];
+  // Read MongoDB inside a try block so database errors show the empty state
+  try {
+    // Connect to MongoDB Atlas using the cosmatics2 database
+    await connectDB();
+    // Read the newest saved products from MongoDB for display on the home page
+    const products = await Product.find({}).sort({ createdAt: -1 }).limit(4).lean();
+    // Convert MongoDB documents into the card shape used by this page
+    bestProducts = products.map((product: { _id: unknown; title?: string; name?: string; price: number; image?: string; frontImage?: string }) => ({
+      // Use the MongoDB _id value as the React list key
+      id: String(product._id),
+      // Use the saved title or fall back to the saved name
+      name: product.title || product.name || "",
+      // Use the saved price entered by the admin
+      price: product.price,
+      // Use the saved image or fall back to the saved front image
+      image: product.image || product.frontImage || "",
+    // Close the product card object mapping
+    }));
+  // Show the empty state instead of default products when MongoDB cannot be read
+  } catch {
+    // Keep the empty product list when the database is unavailable
+    bestProducts = [];
+  // Close the catch block for the MongoDB product read
+  }
+
+  // Show the same empty message used by the catalogue when the database is empty
+  if (bestProducts.length === 0) {
+    // Return the empty message instead of any default product cards
+    return <p className="text-center text-gray-500 col-span-full">No products found, please add new product</p>;
+  }
+
+  // Render the saved MongoDB products in the same grid as before
+  return (
+    // Grid layout for the saved MongoDB product cards
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      {/* One card per saved MongoDB product */}
+      {bestProducts.map((product) => (
+        // Reuse the existing product card design for each saved product
+        <ProductCard key={product.id} product={product} />
+      // Close the saved products mapping
+      ))}
+    {/* Close the saved products grid */}
+    </div>
+  // Close the return statement for saved products
+  );
+// Close the best selling products component
+}
 
 // Product card component reused for best selling products
 function ProductCard({ product }: { product: { id: string; name: string; price: number; image: string } }) {
@@ -31,8 +81,14 @@ function ProductCard({ product }: { product: { id: string; name: string; price: 
     <div className="group relative bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden flex flex-col h-full">
       {/* Best Seller badge positioned at the top left of the card */}
       <span className="absolute top-3 left-3 z-10 bg-pink-600 text-white text-xs font-semibold px-2 py-1 rounded-full">Best Seller</span>
-      {/* Product image spans full card width, is 220px tall, uses object-cover, with rounded top corners */}
-      <img src={product.image} alt={product.name} className="w-full h-[220px] object-cover rounded-t-xl transition-transform duration-300 group-hover:scale-105" />
+      {/* Saved product image when the admin entered an image URL */}
+      {product.image ? (
+        // Product image spans full card width, is 220px tall, uses object-cover, with rounded top corners
+        <img src={product.image} alt={product.name} className="w-full h-[220px] object-cover rounded-t-xl transition-transform duration-300 group-hover:scale-105" />
+      ) : (
+        // Placeholder box shown when a saved product has no image URL
+        <div className="w-full h-[220px] bg-pink-50 flex items-center justify-center text-gray-400 rounded-t-xl">No image</div>
+      )}
       {/* Product details container that fills the card height */}
       <div className="p-4 flex flex-col flex-1">
         {/* Product name */}
@@ -97,17 +153,17 @@ export default function Home() {
             <div className="bg-pink-50 p-6 rounded-xl border border-pink-100 text-center hover:shadow-md transition-shadow cursor-pointer">
               <span className="text-2xl">💄</span>
               <h3 className="font-semibold text-gray-900 mt-3">Makeup</h3>
-              <p className="text-sm text-gray-500 mt-1">Lipstick, foundation, and more</p>
+              <p className="text-sm text-gray-500 mt-1">Explore makeup essentials</p>
             </div>
             <div className="bg-pink-50 p-6 rounded-xl border border-pink-100 text-center hover:shadow-md transition-shadow cursor-pointer">
               <span className="text-2xl">🧴</span>
               <h3 className="font-semibold text-gray-900 mt-3">Skincare</h3>
-              <p className="text-sm text-gray-500 mt-1">Creams, lotions, and serums</p>
+              <p className="text-sm text-gray-500 mt-1">Explore skincare essentials</p>
             </div>
             <div className="bg-pink-50 p-6 rounded-xl border border-pink-100 text-center hover:shadow-md transition-shadow cursor-pointer">
               <span className="text-2xl">💇‍♀️</span>
               <h3 className="font-semibold text-gray-900 mt-3">Haircare</h3>
-              <p className="text-sm text-gray-500 mt-1">Shampoo, conditioner, and oils</p>
+              <p className="text-sm text-gray-500 mt-1">Explore haircare essentials</p>
             </div>
           </div>
         </div>
@@ -120,11 +176,12 @@ export default function Home() {
             <h2 className="text-2xl font-bold text-gray-900">Best Selling Products</h2>
             <Button href="/products">View All</Button>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {bestProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          {/* Saved MongoDB products streamed into the same best selling section */}
+          <Suspense fallback={<p className="text-center text-gray-500">Loading products...</p>}>
+            {/* MongoDB products section that waits for a real request */}
+            <BestSellingProducts />
+          {/* Close the Suspense boundary around the MongoDB products */}
+          </Suspense>
         </div>
       </section>
 
