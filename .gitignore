@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# privacy: local env secrets and uploaded CSV files are never committed
+.env.local
+*.csv
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

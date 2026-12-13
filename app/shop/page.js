@@ -175,6 +175,10 @@ export default function ShopPage() {
             <h3 style={{ fontSize: '16px', margin: '10px 0', minHeight: '40px' }}>{product.title}</h3>
             {/* Product price saved in MongoDB */}
             <p style={{ color: 'green', fontWeight: 'bold', fontSize: '18px', margin: '10px 0' }}>${product.price}</p>
+            {/* Product category saved in MongoDB */}
+            {product.category && (
+              <p style={{ fontSize: '13px', color: '#888', margin: '0 0 10px' }}>{product.category}</p>
+            )}
             {/* Product description saved in MongoDB */}
             <p style={{ fontSize: '14px', color: '#555', margin: '10px 0', minHeight: '60px' }}>{product.description}</p>
             {/* Buy and add to cart actions for the customer */}

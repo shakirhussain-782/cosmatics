@@ -68,6 +68,10 @@ function ProductCard({ product, onAddToCart }) {
       <p style={{ color: 'green', fontWeight: 'bold', fontSize: '18px', margin: '10px 0' }}>
         ${product.price}
       </p>
+      {/* Product category saved in MongoDB */}
+      {product.category && (
+        <p style={{ fontSize: '13px', color: '#888', margin: '0 0 10px' }}>{product.category}</p>
+      )}
       {/* Add to cart button - calls parent function via props */}
       <button
         onClick={(e) => {
