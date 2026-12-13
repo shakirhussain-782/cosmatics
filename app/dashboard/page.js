@@ -1,387 +1,376 @@
 'use client';
 
-// Import React hooks for state management and loading data on mount
 import { useEffect, useState } from 'react';
-
-// Import the logout button that clears the session and returns to signin
+import Link from 'next/link';
 import LogoutButton from '../components/LogoutButton';
 
-// Client dashboard page showing only customer actions (no admin forms)
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1556228720-195a672e8a03?q=80&w=800&auto=format&fit=crop';
+
+const DEMO_PRODUCTS = [
+  { id: 'demo1', title: 'Glow Face Cream', price: 24.99, category: 'Skincare', image: 'https://images.unsplash.com/photo-1617229649830-3c949e1fabbe?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo2', title: 'Matte Lipstick', price: 14.99, category: 'Makeup', image: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo3', title: 'Herbal Shampoo', price: 18.5, category: 'Hair Care', image: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo4', title: 'Silk Body Lotion', price: 19.99, category: 'Skincare', image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo5', title: 'Rose Perfume', price: 39.99, category: 'Fragrance', image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo6', title: 'Vitamin C Serum', price: 29.99, category: 'Skincare', image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo7', title: 'Makeup Brush Set', price: 22.99, category: 'Makeup', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=800&auto=format&fit=crop', demo: true },
+  { id: 'demo8', title: 'Hair Care Oil', price: 16.99, category: 'Hair Care', image: 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?q=80&w=800&auto=format&fit=crop', demo: true },
+];
+
+const CATEGORIES = [
+  { name: 'Skincare', image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?q=80&w=800&auto=format&fit=crop' },
+  { name: 'Makeup', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=800&auto=format&fit=crop' },
+  { name: 'Hair Care', image: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?q=80&w=800&auto=format&fit=crop' },
+  { name: 'Fragrance', image: 'https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=800&auto=format&fit=crop' },
+];
+
+const FEATURES = [
+  { icon: '🚚', title: 'Free Delivery', text: 'Free delivery on orders over $50' },
+  { icon: '✨', title: 'Best Quality', text: 'Premium beauty products you can trust' },
+  { icon: '↩️', title: 'Easy Returns', text: 'Easy returns within 14 days' },
+];
+
 export default function DashboardPage() {
-  // State: array of products loaded from MongoDB for the customer
   const [products, setProducts] = useState([]);
-  // State: array of items the customer added to the cart
   const [cart, setCart] = useState([]);
-  // State: array of orders saved on this device for my orders
   const [orders, setOrders] = useState([]);
-  // State: signed-in user name shown in the welcome header
   const [userName, setUserName] = useState('');
-  // State: string for the customer product search box
   const [searchTerm, setSearchTerm] = useState('');
-  // State: boolean to track loading while products are fetched
   const [loading, setLoading] = useState(true);
-  // State: string to store any error while loading products
   const [loadError, setLoadError] = useState('');
-  // State: boolean to show or hide the customer cart section
   const [showCart, setShowCart] = useState(false);
-  // State: boolean to show or hide the customer orders section
   const [showOrders, setShowOrders] = useState(false);
 
-  // Load products, the signed-in user, and saved orders on page mount
   useEffect(() => {
-    // Define the async loader that reads MongoDB products for the customer
     const loadProducts = async () => {
-      // Start loading before the products request begins
       setLoading(true);
-      // Clear any previous loading error before fetching again
       setLoadError('');
-      // Start the fetch inside a try block so failures show on the page
       try {
-        // Request products from the MongoDB-backed API route
         const response = await fetch('/api/products');
-        // Stop with a clear message when the API does not return products
         if (!response.ok) {
-          // Throw an error that the catch block below will display
           throw new Error('Failed to load products');
         }
-        // Read the saved products from the JSON API response
         const data = await response.json();
-        // Guard against non-array API responses before storing products
         const list = Array.isArray(data) ? data : [];
-        // Normalise saved products so title and image fields always exist
         const normalised = list.map((product) => ({
-          // Keep every MongoDB field returned by the products API
           ...product,
-          // Use the plain id or MongoDB _id as the card key and cart id
           id: product.id || product._id,
-          // Use title or fall back to name when rendering the card name
           title: product.title || product.name || '',
-          // Use the single image field or fall back to the front image link
           image: product.image || product.frontImage || '',
-          // Keep the saved category so customers can see it on the card
           category: product.category || '',
-        // Close the normalised client product object mapping
         }));
-        // Store the MongoDB products for the customer product list
         setProducts(normalised);
-      // Handle any failure while loading products from MongoDB
       } catch (err) {
-        // Keep the client list empty when product loading fails
         setProducts([]);
-        // Show the loading failure message above the empty list
         setLoadError(err.message);
-      // Finish loading after success or failure of the products request
       } finally {
-        // Stop the loading indicator after the request finishes
         setLoading(false);
-      // Close the finally block for the products request
       }
-    // Close the async products loader function
     };
 
-    // Define the async loader that reads the signed-in user name
     const loadUser = async () => {
-      // Start the user request inside a try block so failures stay silent
       try {
-        // Request the signed-in user from the auth API with the session cookie
         const response = await fetch('/api/auth/me');
-        // Stop loading the name when the session is not signed in
         if (!response.ok) {
-          // Exit the user loader without setting a name
           return;
         }
-        // Read the signed-in user details from the JSON response
         const data = await response.json();
-        // Store the user name for the welcome header
         setUserName(data.user?.name || '');
-      // Ignore user loading failures and keep the welcome header unnamed
       } catch {
-        // Keep the empty user name when the user request fails
         setUserName('');
-      // Close the catch block for the user request
       }
-    // Close the async user loader function
     };
 
-    // Load orders previously placed by this customer on this device
     const loadOrders = () => {
-      // Start reading local orders inside a try block for corrupt data
       try {
-        // Read the saved orders JSON from browser local storage
         const savedOrders = localStorage.getItem('cosmatics_orders');
-        // Store the saved orders when they exist on this device
         setOrders(savedOrders ? JSON.parse(savedOrders) : []);
-      // Fall back to no orders when local storage data is unreadable
       } catch {
-        // Keep the orders list empty when saved orders cannot be read
         setOrders([]);
-      // Close the catch block for reading local orders
       }
-    // Close the local orders loader function
     };
 
-    // Start loading MongoDB products as soon as the dashboard mounts
     loadProducts();
-    // Start loading the signed-in user name as soon as the page mounts
     loadUser();
-    // Start loading saved local orders as soon as the page mounts
     loadOrders();
-  // Run the loaders only once when the client dashboard first mounts
   }, []);
 
-  // Function to add a product to the customer cart
   const addToCart = (product) => {
-    // Update cart state using the previous cart value
     setCart((prevCart) => {
-      // Check if the product is already in the cart
       const existingItem = prevCart.find((item) => item.id === product.id);
-      // Increase quantity when the product is already in the cart
       if (existingItem) {
-        // Return the cart with the matched item quantity increased by one
         return prevCart.map((item) => (item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
       }
-      // Add the new product to the cart with quantity one
       return [...prevCart, { ...product, quantity: 1 }];
-    // Close the cart updater function
     });
-  // Close the add to cart function
   };
 
-  // Function to remove an item from the customer cart
   const removeFromCart = (productId) => {
-    // Filter out the cart item with the matching product id
     setCart((prevCart) => prevCart.filter((item) => item.id !== productId));
-  // Close the remove from cart function
   };
 
-  // Function to calculate the total number of items in the cart
   const getTotalItems = () => {
-    // Sum up the quantity of every item in the cart
     return cart.reduce((sum, item) => sum + item.quantity, 0);
-  // Close the total items function
   };
 
-  // Function to calculate the total price of the customer cart
   const getTotalPrice = () => {
-    // Sum up price multiplied by quantity for every cart item
     return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  // Close the total price function
   };
 
-  // Function to place a cart order and save it under my orders
   const placeOrder = () => {
-    // Stop when the cart is empty and nothing can be ordered
     if (cart.length === 0) {
-      // Exit the place order handler for an empty cart
       return;
     }
-    // Snapshot the cart items into a new order for the customer
     const order = {
-      // Give the order a unique timestamp based id on this device
       id: Date.now().toString(),
-      // Copy the item titles, prices, and quantities into the order
       items: cart.map((item) => ({ title: item.title, price: item.price, quantity: item.quantity })),
-      // Store the order total price for the my orders list
       total: getTotalPrice(),
-      // Store the readable order date for the my orders list
       date: new Date().toLocaleString(),
-    // Close the new order object
     };
-    // Build the updated orders list with the new order on top
     const updatedOrders = [order, ...orders];
-    // Store the updated orders for the my orders section
     setOrders(updatedOrders);
-    // Save the updated orders to browser local storage on this device
     localStorage.setItem('cosmatics_orders', JSON.stringify(updatedOrders));
-    // Clear the cart after the order is placed
     setCart([]);
-    // Hide the cart section after placing the order
     setShowCart(false);
-    // Show the my orders section so the customer sees the new order
     setShowOrders(true);
-  // Close the place order function
   };
 
-  // Filter products by the search text against name and category
-  const filteredProducts = products.filter((product) => {
-    // Normalize the search text once for case-insensitive matching
+  const handleCategoryClick = (category) => {
+    setSearchTerm(category);
+    document.getElementById('featured-products')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const isDemo = !loading && products.length === 0;
+  const displayList = products.length ? products : DEMO_PRODUCTS;
+
+  const filteredProducts = displayList.filter((product) => {
     const query = searchTerm.trim().toLowerCase();
-    // Match every product when the search box is empty
     if (!query) {
-      // Keep the product when no search text was entered
       return true;
     }
-    // Match the search text against the saved heading
     return (product.title || '').toLowerCase().includes(query) || (product.category || '').toLowerCase().includes(query);
-  // Close the filtered products callback
   });
 
-  // Render the client dashboard with welcome, search, products, and cart
   return (
-    <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', maxWidth: '1000px', margin: '0 auto' }}>
-      {/* Header row with welcome text and customer action buttons */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
-        {/* Welcome heading block for the signed-in customer */}
-        <div>
-          {/* Main welcome heading shown to every signed-in customer */}
-          <h1 style={{ color: '#e91e63', margin: '0 0 6px' }}>Welcome to Cosmatics</h1>
-          {/* Signed-in user name shown under the welcome heading */}
-          {userName && <p style={{ margin: 0, color: '#555' }}>{userName}</p>}
-        {/* Close the welcome heading block */}
-        </div>
-        {/* Customer action buttons for cart, orders, and logout */}
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          {/* Cart button showing the current number of cart items */}
-          <button type="button" onClick={() => { setShowCart((prev) => !prev); setShowOrders(false); }} style={{ padding: '10px 16px', backgroundColor: '#e91e63', color: 'white', border: 'none', borderRadius: '20px', cursor: 'pointer', fontSize: '14px' }}>Cart ({getTotalItems()})</button>
-          {/* My orders button showing orders placed on this device */}
-          <button type="button" onClick={() => { setShowOrders((prev) => !prev); setShowCart(false); }} style={{ padding: '10px 16px', backgroundColor: 'white', color: '#e91e63', border: '1px solid #e91e63', borderRadius: '20px', cursor: 'pointer', fontSize: '14px' }}>My Orders</button>
-          {/* Logout button that clears the session and returns to signin */}
-          <LogoutButton />
-        {/* Close the customer action buttons row */}
-        </div>
-      {/* Close the dashboard header row */}
-      </div>
-
-      {/* Search input for filtering MongoDB products by name */}
-      <input type="text" placeholder="Search products" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: '100%', padding: '12px', fontSize: '16px', border: '1px solid #ccc', borderRadius: '8px', marginBottom: '20px', boxSizing: 'border-box' }} />
-
-      {/* Loading error message shown when products cannot be loaded */}
-      {loadError && (
-        <div style={{ color: 'red', marginBottom: '10px' }}>Error: {loadError}</div>
-      )}
-
-      {/* Loading message shown while MongoDB products are being fetched */}
-      {loading && (
-        <p style={{ textAlign: 'center', color: '#666', marginTop: '20px' }}>Loading products...</p>
-      )}
-
-      {/* Empty message shown when MongoDB has no products for customers */}
-      {!loading && products.length === 0 && (
-        <p style={{ textAlign: 'center', color: '#666', marginTop: '20px' }}>No products available right now</p>
-      )}
-
-      {/* Search miss message shown when products exist but none match */}
-      {!loading && products.length > 0 && filteredProducts.length === 0 && (
-        <p style={{ textAlign: 'center', color: '#666', marginTop: '20px' }}>No products match your search</p>
-      )}
-
-      {/* Customer product grid loaded from MongoDB cosmatics2 */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px', marginBottom: '30px' }}>
-        {/* Map through filtered MongoDB products and render one card each */}
-        {filteredProducts.map((product) => (
-          // Customer product card with image, name, price, and cart action
-          <div key={product.id} style={{ border: '1px solid #ffe0ec', padding: '15px', borderRadius: '12px', backgroundColor: 'white' }}>
-            {/* Saved product image when an image URL exists in MongoDB */}
-            {product.image ? (
-              // Product image shown at the top of the customer card
-              <img src={product.image} alt={product.title} style={{ width: '100%', height: '180px', objectFit: 'contain', marginBottom: '10px' }} />
-            ) : (
-              // Placeholder box shown when a saved product has no image
-              <div style={{ width: '100%', height: '180px', backgroundColor: '#fff0f6', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#999', marginBottom: '10px' }}>No image</div>
-            )}
-            {/* Saved heading shown in MongoDB */}
-            <h3 style={{ fontSize: '16px', margin: '8px 0', minHeight: '40px' }}>{product.title}</h3>
-            {/* Product price saved in MongoDB */}
-            <p style={{ color: '#e91e63', fontWeight: 'bold', fontSize: '17px', margin: '6px 0' }}>${product.price}</p>
-            {/* Product category shown when the saved product has one */}
-            {product.category && <p style={{ fontSize: '13px', color: '#888', margin: '0 0 10px' }}>{product.category}</p>}
-            {/* Add to cart button that adds this product to the cart */}
-            <button type="button" onClick={() => addToCart(product)} style={{ width: '100%', padding: '10px', backgroundColor: '#e91e63', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '15px' }}>Add to Cart</button>
-          {/* Close the customer product card */}
-          </div>
-        // Close the mapped customer product cards
-        ))}
-      {/* Close the customer product grid */}
-      </div>
-
-      {/* Cart section shown after the customer opens the cart button */}
-      {showCart && (
-        <section style={{ borderTop: '2px solid #ffe0ec', paddingTop: '20px', marginBottom: '30px' }}>
-          {/* Cart heading with the total number of items */}
-          <h2 style={{ color: '#e91e63' }}>Cart ({getTotalItems()} items)</h2>
-          {/* Empty cart message shown before anything is added */}
-          {cart.length === 0 ? (
-            // Empty cart message for customers with no cart items yet
-            <p style={{ color: '#666' }}>Cart is empty</p>
-          ) : (
-            // Cart items list shown after products are added to the cart
-            <div style={{ marginBottom: '16px' }}>
-              {/* Map through cart items and render one row for each */}
-              {cart.map((item) => (
-                // Cart item row with title, calculation, and remove action
-                <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', borderBottom: '1px solid #eee' }}>
-                  {/* Cart item title and price calculation details */}
-                  <div style={{ flex: 1 }}>
-                    {/* Cart item heading */}
-                    <strong>{item.title}</strong>
-                    {/* Line break before the cart item calculation */}
-                    <br />
-                    {/* Cart item price multiplied by its quantity */}
-                    <small>${item.price} x {item.quantity} = ${(item.price * item.quantity).toFixed(2)}</small>
-                  {/* Close the cart item details container */}
-                  </div>
-                  {/* Remove button that deletes this item from the cart */}
-                  <button type="button" onClick={() => removeFromCart(item.id)} style={{ padding: '5px 10px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Remove</button>
-                {/* Close the cart item row */}
-                </div>
-              // Close the mapped cart item rows
-              ))}
-            {/* Close the cart items list container */}
+    <div className="flex flex-col min-h-screen bg-white text-gray-900 font-sans">
+      <header className="bg-pink-600 text-white sticky top-0 z-50 shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-4">
+            <Link href="/" className="text-xl font-bold shrink-0">Cosmetics</Link>
+            <div className="flex-1 max-w-md hidden sm:block">
+              <input
+                type="text"
+                placeholder="Search products"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-300"
+              />
             </div>
-          )}
-          {/* Cart totals shown before placing the order */}
-          <div style={{ fontSize: '17px', fontWeight: 'bold', marginBottom: '12px' }}>
-            {/* Total number of items currently in the cart */}
-            <p>Total Items: {getTotalItems()}</p>
-            {/* Total price of everything currently in the cart */}
-            <p>Total Price: ${getTotalPrice().toFixed(2)}</p>
-          {/* Close the cart totals container */}
+            <div className="flex items-center gap-3 shrink-0">
+              <button type="button" onClick={() => { setShowCart((prev) => !prev); setShowOrders(false); document.getElementById('dashboard-cart')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-sm font-medium hover:text-pink-100">Cart ({getTotalItems()})</button>
+              <button type="button" onClick={() => { setShowOrders((prev) => !prev); setShowCart(false); document.getElementById('dashboard-orders')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-sm font-medium hover:text-pink-100">My Orders</button>
+              {userName && <span className="hidden sm:inline text-sm font-medium">{userName}</span>}
+              <LogoutButton />
+            </div>
           </div>
-          {/* Place order button that saves the cart into my orders */}
-          <button type="button" onClick={placeOrder} disabled={cart.length === 0} style={{ padding: '12px 24px', backgroundColor: cart.length === 0 ? '#ccc' : '#e91e63', color: 'white', border: 'none', borderRadius: '8px', cursor: cart.length === 0 ? 'not-allowed' : 'pointer', fontSize: '15px' }}>Place Order</button>
-        {/* Close the customer cart section */}
-        </section>
-      )}
+          <div className="sm:hidden pb-3">
+            <input
+              type="text"
+              placeholder="Search products"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-300"
+            />
+          </div>
+          <nav className="flex items-center gap-6 pb-3 text-sm font-medium overflow-x-auto">
+            <Link href="/" className="hover:text-pink-100 whitespace-nowrap">Home</Link>
+            <Link href="/shop" className="hover:text-pink-100 whitespace-nowrap">Shop</Link>
+            <a href="#categories" className="hover:text-pink-100 whitespace-nowrap">Categories</a>
+            <a href="#about" className="hover:text-pink-100 whitespace-nowrap">About</a>
+            <a href="#contact" className="hover:text-pink-100 whitespace-nowrap">Contact</a>
+          </nav>
+        </div>
+      </header>
 
-      {/* My orders section shown after the customer opens my orders */}
-      {showOrders && (
-        <section style={{ borderTop: '2px solid #ffe0ec', paddingTop: '20px' }}>
-          {/* My orders heading for orders placed on this device */}
-          <h2 style={{ color: '#e91e63' }}>My Orders</h2>
-          {/* Empty orders message shown before any order is placed */}
-          {orders.length === 0 ? (
-            // Empty orders message for customers with no orders yet
-            <p style={{ color: '#666' }}>No orders yet</p>
-          ) : (
-            // Orders list shown after the customer places an order
+      <main className="flex-1">
+        <section className="bg-gradient-to-r from-pink-100 to-pink-50 py-12 px-4">
+          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div>
-              {/* Map through saved orders and render one block for each */}
-              {orders.map((order) => (
-                // Single order block with date, items, and total price
-                <div key={order.id} style={{ border: '1px solid #ffe0ec', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
-                  {/* Order date shown at the top of the order block */}
-                  <p style={{ margin: '0 0 8px', color: '#666', fontSize: '13px' }}>{order.date}</p>
-                  {/* Map through order items and render one line for each */}
-                  {order.items.map((item, index) => (
-                    // One purchased item line inside the order block
-                    <p key={index} style={{ margin: '4px 0' }}>{item.title} x {item.quantity} = ${(item.price * item.quantity).toFixed(2)}</p>
-                  // Close the mapped order item lines
-                  ))}
-                  {/* Order total price shown at the bottom of the block */}
-                  <p style={{ margin: '8px 0 0', fontWeight: 'bold' }}>Total: ${Number(order.total).toFixed(2)}</p>
-                {/* Close the single order block */}
-                </div>
-              // Close the mapped order blocks
-              ))}
-            {/* Close the orders list container */}
+              <h1 className="text-4xl md:text-5xl font-bold text-pink-600 mb-4">Welcome to Cosmatics</h1>
+              <p className="text-lg text-gray-700 mb-8">Beauty products that care for your skin and hair.</p>
+              <Link href="/shop" className="px-6 py-3 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition-colors inline-block">Shop Now</Link>
             </div>
-          )}
-        {/* Close the my orders section */}
+            <div>
+              <img
+                src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=1200&auto=format&fit=crop"
+                alt="Cosmetics"
+                className="rounded shadow h-64 object-cover w-full"
+                onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+              />
+            </div>
+          </div>
+          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mt-10">
+            {FEATURES.map((feature) => (
+              <div key={feature.title} className="bg-white p-6 rounded-xl border border-pink-100 text-center shadow-sm">
+                <span className="text-3xl">{feature.icon}</span>
+                <h3 className="font-semibold text-gray-900 mt-3">{feature.title}</h3>
+                <p className="text-sm text-gray-500 mt-1">{feature.text}</p>
+              </div>
+            ))}
+          </div>
         </section>
-      )}
-    {/* Close the client dashboard container */}
+
+        <section id="categories" className="py-12 px-4">
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-2xl font-bold text-center text-gray-900 mb-8">Categories</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              {CATEGORIES.map((category) => (
+                <button
+                  key={category.name}
+                  type="button"
+                  onClick={() => handleCategoryClick(category.name)}
+                  className="group relative rounded-xl overflow-hidden border border-pink-100 shadow-sm hover:shadow-md transition-shadow text-left"
+                >
+                  <img
+                    src={category.image}
+                    alt={category.name}
+                    className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-pink-600/80 text-white font-semibold text-center py-2">{category.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="featured-products" className="py-12 px-4 bg-pink-50">
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Featured Products</h2>
+            <p className="text-sm text-gray-500 mb-8">Hand-picked beauty favourites for you.</p>
+
+            {loadError && (
+              <div className="text-red-600 mb-4">Error: {loadError}</div>
+            )}
+
+            {loading && (
+              <p className="text-center text-gray-500 py-10">Loading products...</p>
+            )}
+
+            {!loading && filteredProducts.length === 0 && (
+              <p className="text-center text-gray-500 py-10">No products match your search</p>
+            )}
+
+            {!loading && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {filteredProducts.map((product) => (
+                  <div key={product.id} className="group relative bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden flex flex-col">
+                    {isDemo && (
+                      <span className="absolute top-3 left-3 z-10 bg-pink-600 text-white text-xs font-semibold px-2 py-1 rounded-full">Demo</span>
+                    )}
+                    {product.image ? (
+                      <img
+                        src={product.image}
+                        alt={product.title}
+                        className="w-full h-[220px] object-cover group-hover:scale-105 transition-transform duration-300"
+                        onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+                      />
+                    ) : (
+                      <div className="w-full h-[220px] bg-pink-50 flex items-center justify-center text-gray-400">No image</div>
+                    )}
+                    <div className="p-4 flex flex-col flex-1">
+                      <h3 className="font-semibold text-gray-900">{product.title}</h3>
+                      {product.category && <p className="text-sm text-gray-500 mt-1">{product.category}</p>}
+                      <p className="text-pink-600 font-bold mt-2">${product.price}</p>
+                      <button type="button" onClick={() => addToCart(product)} className="mt-auto pt-4">
+                        <span className="block px-4 py-2 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition-colors text-center">Add to Cart</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div id="dashboard-cart">
+              {showCart && (
+                <section className="border-t-2 border-pink-100 pt-8 mt-12">
+                  <h2 className="text-pink-600 text-xl font-bold mb-4">Cart ({getTotalItems()} items)</h2>
+                  {cart.length === 0 ? (
+                    <p className="text-gray-500">Cart is empty</p>
+                  ) : (
+                    <div className="mb-4 bg-white rounded-xl border border-pink-100 p-4">
+                      {cart.map((item) => (
+                        <div key={item.id} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-b-0">
+                          <div className="flex-1">
+                            <strong>{item.title}</strong>
+                            <br />
+                            <small className="text-gray-500">${item.price} x {item.quantity} = ${(item.price * item.quantity).toFixed(2)}</small>
+                          </div>
+                          <button type="button" onClick={() => removeFromCart(item.id)} className="px-3 py-1 bg-red-500 text-white rounded cursor-pointer text-sm">Remove</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="text-lg font-bold mb-3">
+                    <p>Total Items: {getTotalItems()}</p>
+                    <p>Total Price: ${getTotalPrice().toFixed(2)}</p>
+                  </div>
+                  <button type="button" onClick={placeOrder} disabled={cart.length === 0} className={`px-6 py-3 text-white rounded-lg font-medium ${cart.length === 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700'}`}>Place Order</button>
+                </section>
+              )}
+            </div>
+
+            <div id="dashboard-orders">
+              {showOrders && (
+                <section className="border-t-2 border-pink-100 pt-8 mt-12">
+                  <h2 className="text-pink-600 text-xl font-bold mb-4">My Orders</h2>
+                  {orders.length === 0 ? (
+                    <p className="text-gray-500">No orders yet</p>
+                  ) : (
+                    <div>
+                      {orders.map((order) => (
+                        <div key={order.id} className="border border-pink-100 bg-white rounded-xl p-4 mb-3">
+                          <p className="text-gray-500 text-sm mb-2">{order.date}</p>
+                          {order.items.map((item, index) => (
+                            <p key={index} className="my-1">{item.title} x {item.quantity} = ${(item.price * item.quantity).toFixed(2)}</p>
+                          ))}
+                          <p className="font-bold mt-2">Total: ${Number(order.total).toFixed(2)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-pink-700 text-white py-10 px-4">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-6">
+            <div id="about">
+              <h4 className="font-bold mb-3">About</h4>
+              <p className="text-pink-100 text-sm">Cosmetics is your one-stop shop for beauty and personal care products.</p>
+            </div>
+            <div>
+              <h4 className="font-bold mb-3">Links</h4>
+              <Link href="/" className="block text-pink-100 text-sm hover:text-white mt-1">Home</Link>
+              <Link href="/shop" className="block text-pink-100 text-sm hover:text-white mt-1">Shop</Link>
+              <a href="#categories" className="block text-pink-100 text-sm hover:text-white mt-1">Categories</a>
+              <a href="#featured-products" className="block text-pink-100 text-sm hover:text-white mt-1">Featured Products</a>
+            </div>
+            <div id="contact">
+              <h4 className="font-bold mb-3">Contact</h4>
+              <p className="text-pink-100 text-sm">Phone: +1 234 567 890</p>
+              <p className="text-pink-100 text-sm">Email: info@cosmatics.com</p>
+            </div>
+          </div>
+          <div className="border-t border-pink-600 pt-6 text-center text-pink-100 text-sm">
+            &copy; 2026 Cosmetics. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
-  // Close the client dashboard return statement
   );
-// Close the client dashboard page component
 }
