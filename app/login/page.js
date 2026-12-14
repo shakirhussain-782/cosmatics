@@ -66,14 +66,16 @@ export default function LoginPage() {
 
   // Render the login page
   return (
-    <div className="min-h-screen bg-pink-50 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-pink-100 via-white to-rose-100 flex items-center justify-center px-4 py-10">
       {/* Login card container */}
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-pink-200 p-8">
+      <div className="max-w-md w-full bg-white/95 rounded-3xl shadow-[0_20px_50px_rgba(219,39,119,0.18)] border-2 border-pink-400 p-8 ring-4 ring-pink-100">
         {/* Page heading */}
         <div className="text-center mb-8">
           {/* Shop logo */}
-          <span className="text-2xl font-bold text-pink-600">Cosmatics</span>
-          <h1 className="text-xl font-bold text-gray-900 mt-2">Login</h1>
+          <div className="inline-block rounded-2xl bg-pink-50 border border-pink-200 px-5 py-3">
+            <span className="text-2xl font-bold text-pink-600">Cosmatics</span>
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900 mt-4">Login</h1>
           <p className="text-gray-500 text-sm mt-1">Sign in to your account</p>
         </div>
 
@@ -94,7 +96,7 @@ export default function LoginPage() {
             placeholder="Enter your username"
             value={username}
             onChange={handleUsernameChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
+            className="w-full px-3 py-2 border border-pink-200 rounded-md bg-pink-50 text-sm focus:outline-none focus:ring-2 focus:ring-pink-600"
           />
 
           {/* Password label */}
@@ -105,7 +107,7 @@ export default function LoginPage() {
             placeholder="Enter your password"
             value={password}
             onChange={handlePasswordChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
+            className="w-full px-3 py-2 border border-pink-200 rounded-md bg-pink-50 text-sm focus:outline-none focus:ring-2 focus:ring-pink-600"
           />
 
           {/* Role selection */}
@@ -114,7 +116,7 @@ export default function LoginPage() {
             <select
               value={role}
               onChange={handleRoleChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
+              className="w-full px-3 py-2 border border-pink-200 rounded-md bg-pink-50 text-sm focus:outline-none focus:ring-2 focus:ring-pink-600"
             >
               <option value="Owner">Owner</option>
               <option value="Staff">Staff</option>

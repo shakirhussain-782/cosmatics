@@ -321,13 +321,7 @@ export default function ProductsPage() {
           placeholder="Search products by name..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '10px',
-            fontSize: '16px',
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
+          className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 bg-pink-50 border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-600"
         />
       </div>
 

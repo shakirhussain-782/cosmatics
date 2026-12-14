@@ -163,7 +163,7 @@ export default function DashboardPage() {
                 placeholder="Search products"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 bg-pink-50 border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-600"
               />
             </div>
             <div className="flex items-center gap-3 shrink-0">
@@ -179,7 +179,7 @@ export default function DashboardPage() {
               placeholder="Search products"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-300"
+              className="w-full px-4 py-2 rounded-full text-gray-900 placeholder-gray-500 bg-pink-50 border border-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-600"
             />
           </div>
           <nav className="flex items-center gap-6 pb-3 text-sm font-medium overflow-x-auto">

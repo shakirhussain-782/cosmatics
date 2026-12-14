@@ -27,16 +27,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       {/* Body contains the current page plus the chatbot widget on all pages */}
       <body className="min-h-full flex flex-col">
-        {/* Header with only the shop name and no sign-in or sign-up buttons */}
-        <header className="bg-pink-50 border-b border-pink-100">
-          {/* Header row holding the shop name on the welcome pages */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-14">
-            {/* Shop name linking back to the home page */}
-            <a href="/" className="text-lg font-bold text-pink-600">Cosmatics</a>
-          {/* Close the header row container */}
-          </div>
-        {/* Close the site header */}
-        </header>
         {/* Current page content */}
         {children}
         {/* Chatbot widget shown at the bottom right of every page */}

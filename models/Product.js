@@ -11,6 +11,8 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     // Store the product price as a number entered by the admin
     price: { type: Number, required: true, min: 0 },
+    // Store the original price before any discount
+    oldPrice: { type: Number, default: null },
     // Store the front image URL typed by the admin
     frontImage: { type: String, default: '' },
     // Store the back image URL typed by the admin

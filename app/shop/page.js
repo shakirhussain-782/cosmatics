@@ -173,6 +173,10 @@ export default function ShopPage() {
             )}
             {/* Product title saved in MongoDB */}
             <h3 style={{ fontSize: '16px', margin: '10px 0', minHeight: '40px' }}>{product.title}</h3>
+            {/* Original price shown as crossed out when a discount exists */}
+            {product.oldPrice && product.oldPrice > product.price && (
+              <p style={{ fontSize: '13px', color: '#999', textDecoration: 'line-through', margin: '2px 0' }}>Rs.{product.oldPrice}</p>
+            )}
             {/* Product price saved in MongoDB */}
             <p style={{ color: 'green', fontWeight: 'bold', fontSize: '18px', margin: '10px 0' }}>${product.price}</p>
             {/* Product category saved in MongoDB */}

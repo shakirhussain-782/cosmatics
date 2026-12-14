@@ -1,12 +1,8 @@
 import Link from "next/link";
 // Import Suspense so the MongoDB product section can stream in after loading
 import { Suspense } from "react";
-// Import connection so this database section waits for a real request at runtime
+// Import connection so the user bar waits for a real request at runtime
 import { connection } from "next/server";
-// Import the MongoDB connection helper for the cosmatics2 database
-import connectDB from "../lib/mongodb";
-// Import the Product model so the home page can read saved products
-import Product from "../models/Product";
 // Import cookies so the home navbar can read the signed-in session
 import { cookies } from "next/headers";
 // Import the token verifier that checks the login session cookie
@@ -25,35 +21,43 @@ const navLinks = [
   { name: "Reports", href: "/reports" },
 ];
 
-// Load the newest saved products from MongoDB for the home page section
+// Load the newest saved products from the products API for the home page section
 async function BestSellingProducts() {
-  // Wait for a real request so MongoDB data is always read at runtime
-  await connection();
   // Start with an empty list so no default products are ever shown
-  let bestProducts: { id: string; name: string; price: number; image: string }[] = [];
-  // Read MongoDB inside a try block so database errors show the empty state
+  let bestProducts: { id: string; name: string; price: number; oldPrice?: number; image: string; category: string }[] = [];
+  // Read products from the products API so database errors show the empty state
   try {
-    // Connect to MongoDB Atlas using the cosmatics2 database
-    await connectDB();
-    // Read the newest saved products from MongoDB for display on the home page
-    const products = await Product.find({}).sort({ createdAt: -1 }).limit(4).lean();
-    // Convert MongoDB documents into the card shape used by this page
-    bestProducts = products.map((product: { _id: unknown; title?: string; name?: string; price: number; image?: string; frontImage?: string }) => ({
-      // Use the MongoDB _id value as the React list key
-      id: String(product._id),
-      // Use the saved title or fall back to the saved name
-      name: product.title || product.name || "",
-      // Use the saved price entered by the admin
-      price: product.price,
-      // Use the saved image or fall back to the saved front image
-      image: product.image || product.frontImage || "",
-    // Close the product card object mapping
-    }));
+    // Request products from the MongoDB-backed API route
+    const response = await fetch("/api/products", { cache: "no-store" });
+    // Stop with a clear message when the API does not return products
+    if (!response.ok) {
+      // Keep the empty product list when the database is unavailable
+      bestProducts = [];
+    } else {
+      // Read the saved products from the JSON API response
+      const data = await response.json();
+      // Convert API products into the card shape used by this page
+      bestProducts = (Array.isArray(data) ? data : []).map((product: { _id?: string; id?: string; title?: string; name?: string; price: number; oldPrice?: number; image?: string; frontImage?: string; category?: string }) => ({
+        // Use the plain id or MongoDB _id value as the React list key
+        id: product.id || product._id || "",
+        // Use the saved title or fall back to the saved name
+        name: product.title || product.name || "",
+        // Use the saved price entered by the admin
+        price: product.price,
+        // Use the saved old price when the admin entered one
+        oldPrice: product.oldPrice,
+        // Use the saved image or fall back to the saved front image
+        image: product.image || product.frontImage || "",
+        // Use the saved category or an empty string when none was entered
+        category: product.category || "",
+      // Close the API product card object mapping
+      }));
+    }
   // Show the empty state instead of default products when MongoDB cannot be read
   } catch {
     // Keep the empty product list when the database is unavailable
     bestProducts = [];
-  // Close the catch block for the MongoDB product read
+  // Close the catch block for the API product read
   }
 
   // Show the same empty message used by the catalogue when the database is empty
@@ -62,11 +66,11 @@ async function BestSellingProducts() {
     return <p className="text-center text-gray-500 col-span-full">No products found, please add new product</p>;
   }
 
-  // Render the saved MongoDB products in the same grid as before
+  // Render the saved API products in the same grid as before
   return (
-    // Grid layout for the saved MongoDB product cards
+    // Grid layout for the saved API product cards
     <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-      {/* One card per saved MongoDB product */}
+      {/* One card per saved API product */}
       {bestProducts.map((product) => (
         // Reuse the existing product card design for each saved product
         <ProductCard key={product.id} product={product} />
@@ -108,7 +112,7 @@ async function UserBar() {
 }
 
 // Product card component reused for best selling products
-function ProductCard({ product }: { product: { id: string; name: string; price: number; image: string } }) {
+function ProductCard({ product }: { product: { id: string; name: string; price: number; oldPrice?: number; image: string; category: string } }) {
   // Card container with equal height, clean shadow, and hover zoom support
   return (
     // Card wrapper with relative positioning, equal height, and hover zoom support
@@ -127,8 +131,16 @@ function ProductCard({ product }: { product: { id: string; name: string; price: 
       <div className="p-4 flex flex-col flex-1">
         {/* Product name */}
         <h3 className="font-semibold text-gray-900 text-center">{product.name}</h3>
+        {/* Original price shown as crossed out when a discount exists */}
+        {product.oldPrice && product.oldPrice > product.price && (
+          <p className="text-gray-400 text-xs line-through mt-1 text-center">Rs.{product.oldPrice}</p>
+        )}
         {/* Price displayed in Rupees */}
         <p className="text-pink-600 font-bold mt-1">Rs.{product.price}</p>
+        {/* Product category shown below the price */}
+        {product.category && (
+          <p className="text-gray-500 text-xs mt-1 text-center">{product.category}</p>
+        )}
         {/* Add to Cart button in pink */}
         <button className="mt-auto px-4 py-2 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition-colors">Add to Cart</button>
       </div>

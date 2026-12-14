@@ -187,7 +187,7 @@ function ReportsContent() {
             placeholder="Search product name..."
             value={search}
             onChange={handleSearchChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-pink-200 rounded-md bg-pink-50 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"
           />
         </div>
         {/* Sort select */}
