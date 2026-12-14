@@ -58,7 +58,7 @@ export async function POST(request) {
     // Hash the plain password so the real password is never saved
     const hashedPassword = await bcrypt.hash(password, 10);
     // Save the new user with the hashed password to MongoDB
-    const user = await User.create({ name, email, password: hashedPassword });
+    const user = await User.create({ name, email, password: hashedPassword, role: 'client' });
     // Return success with public user fields only (never the password)
     return NextResponse.json(
       // Build the success response body sent to the signup page
@@ -66,7 +66,7 @@ export async function POST(request) {
         // Tell the signup page the registration worked
         message: 'Signup successful',
         // Send public user details without any password data
-        user: { id: user._id.toString(), name: user.name, email: user.email },
+        user: { id: user._id.toString(), name: user.name, email: user.email, role: 'client' },
       // Close the JSON response body object
       },
       // Return a created status code for the new user

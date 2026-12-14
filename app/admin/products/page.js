@@ -312,8 +312,10 @@ export default function AdminProductsPage() {
       {/* Admin page heading for product management only */}
       <h1 style={{ color: '#e91e63' }}>Admin Products</h1>
 
-      {/* Admin shortcut links to CSV upload and the client dashboard */}
+      {/* Admin shortcut links to the Admin Panel, CSV upload, and the client dashboard */}
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '24px' }}>
+        {/* Link to the Admin Panel landing page */}
+        <a href="/admin" style={{ padding: '8px 14px', border: '1px solid #e91e63', color: '#e91e63', borderRadius: '20px', textDecoration: 'none', fontSize: '14px' }}>Admin Panel</a>
         {/* Link to the CSV upload admin page */}
         <a href="/admin/products/upload" style={{ padding: '8px 14px', border: '1px solid #e91e63', color: '#e91e63', borderRadius: '20px', textDecoration: 'none', fontSize: '14px' }}>Upload Products via CSV</a>
         {/* Link to the client dashboard viewed by customers */}

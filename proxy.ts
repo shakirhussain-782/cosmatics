@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 
 // Import the session verifier used to check the auth_token cookie
-import { verifyAuthToken } from "./lib/auth";
+import { hasAdminRole, verifyAuthToken } from "./lib/auth";
 
 // Login gate proxy that sends signed-out visitors to the signin page first
 export default function proxy(request) {
@@ -36,6 +36,28 @@ export default function proxy(request) {
     signinUrl.search = "";
     // Redirect the signed-out visitor to the signin page
     return NextResponse.redirect(signinUrl);
+  }
+  // Mark admin pages so only admin accounts can open them
+  const isAdminPage = pathname.startsWith("/admin");
+  // Mark the back-office orders page so only admin accounts can manage orders
+  const isOrdersPage = pathname === "/orders";
+  // Mark product write requests so only admin accounts can change products
+  const isProductWrite = pathname.startsWith("/api/products") && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+  // Block non-admin accounts from admin pages and product write APIs
+  if ((isAdminPage || isOrdersPage || isProductWrite) && !hasAdminRole(user)) {
+    // Answer API calls with JSON instead of an HTML redirect
+    if (pathname.startsWith("/api/")) {
+      // Return a forbidden JSON response for non-admin API writes
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    // Clone the current URL so its origin can be reused for the redirect
+    const dashboardUrl = request.nextUrl.clone();
+    // Send non-admin visitors away from admin pages to the client dashboard
+    dashboardUrl.pathname = "/dashboard";
+    // Drop any existing query string from the redirect target
+    dashboardUrl.search = "";
+    // Redirect the non-admin visitor to the client dashboard
+    return NextResponse.redirect(dashboardUrl);
   }
   // Continue the request when the visitor has a valid session
   return NextResponse.next();

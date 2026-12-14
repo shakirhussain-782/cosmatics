@@ -23,6 +23,8 @@ export async function POST(request) {
     const email = String(body.email || '').trim().toLowerCase();
     // Read the entered password exactly as typed
     const password = String(body.password || '');
+    // Read the selected login tab so admin signins can be checked against the account role
+    const loginAs = String(body.loginAs || 'client').toLowerCase() === 'admin' ? 'admin' : 'client';
 
     // Stop when email or password is missing from the signin form
     if (!email || !password) {
@@ -52,16 +54,26 @@ export async function POST(request) {
     // Close the wrong password block
     }
 
+    // Stop admin-tab signins when the account does not have the admin role
+    if (loginAs === 'admin' && user.role !== 'admin') {
+      // Return forbidden without setting any session cookie for normal accounts
+      return NextResponse.json({ error: 'This account does not have admin access. Please sign in as a client.' }, { status: 403 });
+    // Close the non-admin block
+    }
+
+    // Give the session the role matching the selected tab (client tab always stays a client session)
+    const sessionRole = loginAs === 'admin' ? 'admin' : 'client';
+
     // Build the success JSON response for the signed-in user
     const response = NextResponse.json({
       // Tell the signin page the credentials were accepted
       message: 'Signin successful',
       // Send public user details without any password data
-      user: { id: user._id.toString(), name: user.name, email: user.email },
+      user: { id: user._id.toString(), name: user.name, email: user.email, role: sessionRole },
     // Close the JSON response body object
     });
     // Create the signed session token stored in the login cookie
-    const token = createAuthToken(user);
+    const token = createAuthToken({ email: user.email, name: user.name, role: sessionRole });
     // Set the httpOnly session cookie checked by the login gate proxy
     response.cookies.set('auth_token', token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7 });
     // Return the success response together with the session cookie

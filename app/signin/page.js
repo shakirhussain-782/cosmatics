@@ -12,6 +12,8 @@ export default function SignInPage() {
   const [email, setEmail] = useState('');
   // State: string for the entered user password
   const [password, setPassword] = useState('');
+  // State: selected login tab (client or admin) shown at the top of the form
+  const [loginAs, setLoginAs] = useState('client');
   // State: string for API errors such as invalid credentials
   const [error, setError] = useState('');
   // State: boolean to disable the button while signin is being checked
@@ -36,7 +38,7 @@ export default function SignInPage() {
         // Declare that the request body is JSON
         headers: { 'Content-Type': 'application/json' },
         // Send the entered fields as a JSON string to the signin API
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, loginAs }),
       // Close the fetch options passed to the signin API
       });
 
@@ -51,8 +53,8 @@ export default function SignInPage() {
         return;
       }
 
-      // Send the signed-in user to the dashboard page
-      router.push('/dashboard');
+      // Send clients to the client home screen and verified admins straight to the Admin Panel
+      router.push(loginAs === 'admin' ? '/admin' : '/dashboard');
     // Handle network failures while calling the signin API
     } catch (err) {
       // Show the signin failure message on the page
@@ -71,6 +73,15 @@ export default function SignInPage() {
     <div style={{ padding: '40px 20px', fontFamily: 'Arial, sans-serif', maxWidth: '420px', margin: '0 auto' }}>
       {/* Signin page title */}
       <h1 style={{ textAlign: 'center' }}>Sign In</h1>
+
+      {/* Client/Admin selection tabs at the top of the login form */}
+      <div style={{ display: 'flex', gap: '8px', marginTop: '16px', marginBottom: '16px' }}>
+        {/* Client tab that signs in as a normal client */}
+        <button type="button" aria-pressed={loginAs === 'client'} onClick={() => { setLoginAs('client'); setError(''); }} style={{ flex: 1, padding: '10px', borderRadius: '4px', cursor: 'pointer', fontSize: '15px', fontWeight: 'bold', backgroundColor: loginAs === 'client' ? '#e91e63' : '#fff', color: loginAs === 'client' ? '#fff' : '#e91e63', border: '1px solid #e91e63' }}>Login as Client</button>
+        {/* Admin tab that only signs in accounts with the admin role */}
+        <button type="button" aria-pressed={loginAs === 'admin'} onClick={() => { setLoginAs('admin'); setError(''); }} style={{ flex: 1, padding: '10px', borderRadius: '4px', cursor: 'pointer', fontSize: '15px', fontWeight: 'bold', backgroundColor: loginAs === 'admin' ? '#e91e63' : '#fff', color: loginAs === 'admin' ? '#fff' : '#e91e63', border: '1px solid #e91e63' }}>Login as Admin</button>
+      {/* Close the Client/Admin selection tabs */}
+      </div>
 
       {/* API error message such as Invalid email or password */}
       {error && (

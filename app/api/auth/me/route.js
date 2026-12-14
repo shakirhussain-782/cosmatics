@@ -16,6 +16,6 @@ export function GET(request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   // Return the signed-in user name and email for the client dashboard
-  return NextResponse.json({ user: { name: user.name, email: user.email } });
+  return NextResponse.json({ user: { name: user.name, email: user.email, role: user.role === 'admin' ? 'admin' : 'client' } });
 // Close the current user GET handler function
 }
