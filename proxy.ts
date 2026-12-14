@@ -8,8 +8,8 @@ import { hasAdminRole, verifyAuthToken } from "./lib/auth";
 export default function proxy(request) {
   // Read the pathname of the current request being gated
   const pathname = request.nextUrl.pathname;
-  // Allow the signin and signup pages so users can authenticate
-  const isAuthPage = pathname === "/signin" || pathname === "/signup";
+  // Allow the signin, login, and signup pages so users can authenticate
+  const isAuthPage = pathname === "/signin" || pathname === "/login" || pathname === "/signup";
   // Allow auth API routes so signin, signup, and logout can run
   const isAuthApi = pathname.startsWith("/api/auth/");
   // Let authentication pages and APIs continue without a session check
