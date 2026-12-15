@@ -12,8 +12,8 @@ export default function LogoutButton() {
     } catch {
       // Ignore the logout request error and continue to the signin page
     }
-    // Send the logged-out user back to the signin page
-    window.location.assign('/signin');
+    // Send logged-out admins back to the admin sign-in, everyone else to /login
+    window.location.assign(window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login');
   // Close the logout click handler function
   };
 

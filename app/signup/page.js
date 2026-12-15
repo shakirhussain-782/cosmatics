@@ -66,7 +66,7 @@ export default function SignUpPage() {
       // Clear the password field after the user is saved
       setPassword('');
       // Send the newly registered user to the signin page
-      router.push('/signin');
+      router.push('/login');
     // Handle network failures while calling the signup API
     } catch (err) {
       // Show the signup failure message on the page
@@ -116,7 +116,7 @@ export default function SignUpPage() {
       </form>
 
       {/* Link to the signin page for users who already have an account */}
-      <p style={{ textAlign: 'center', marginTop: '16px' }}>Already have an account? <a href="/signin" style={{ color: '#e91e63' }}>Sign in</a></p>
+      <p style={{ textAlign: 'center', marginTop: '16px' }}>Already have an account? <a href="/login" style={{ color: '#e91e63' }}>Sign in</a></p>
     {/* Close the signup page container */}
     </div>
   // Close the signup page return statement

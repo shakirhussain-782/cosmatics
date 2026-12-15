@@ -11,7 +11,7 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     // Store only the bcrypt hash of the password, never the plain password
     password: { type: String, required: true, select: false },
-    // Store the account role used by the Client/Admin login tabs (client by default)
+    // Store the account role: clients use /login, admins use /admin/login (client by default)
     role: { type: String, enum: ['client', 'admin'], default: 'client' },
   // Close the schema fields object definition
   },
