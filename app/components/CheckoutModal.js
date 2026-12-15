@@ -11,7 +11,8 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [cashMethod, setCashMethod] = useState('JazzCash');
   const [quantities, setQuantities] = useState({});
   const [error, setError] = useState('');
   const [placing, setPlacing] = useState(false);
@@ -27,7 +28,8 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
       setName(initialCustomerName || '');
       setPhone('');
       setAddress('');
-      setPaymentMethod('Cash on Delivery');
+      setPaymentMethod('cod');
+      setCashMethod('JazzCash');
       setError('');
       setPlacing(false);
       setPlacedOrder(null);
@@ -57,6 +59,8 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
     quantity: Math.max(1, quantities[item.id] ?? item.quantity ?? 1),
   }));
   const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  // Cash on Delivery stays as-is; selecting Cash means paying via JazzCash/Easypaisa
+  const effectivePaymentMethod = paymentMethod === 'cash' ? cashMethod : 'Cash on Delivery';
 
   // Finish after the receipt is printed or closed: clear the cart upstream
   const finish = () => {
@@ -106,7 +110,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
           customerName: name.trim(),
           phone: phone.trim(),
           address: address.trim(),
-          paymentMethod,
+          paymentMethod: effectivePaymentMethod,
           items: lines.map((line) => ({ productId: line.id, name: line.title, price: line.price, quantity: line.quantity })),
         }),
       });
@@ -123,7 +127,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
         customerName: saved.customerName || name.trim(),
         phone: saved.phone || phone.trim(),
         address: saved.address || address.trim(),
-        paymentMethod: saved.paymentMethod || paymentMethod,
+        paymentMethod: saved.paymentMethod || effectivePaymentMethod,
         items: (saved.items || lines).map((item) => ({
           title: item.title || item.name || 'Product',
           price: Number(item.price || 0),
@@ -250,25 +254,61 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
 
               <fieldset>
                 <legend className="text-sm font-medium text-gray-700 mb-2">Payment Method *</legend>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  {['Cash on Delivery', 'Cash'].map((method) => (
-                    <label
-                      key={method}
-                      className={`flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer text-sm sm:text-base flex-1 ${
-                        paymentMethod === method ? 'border-pink-600 bg-pink-50 text-gray-900' : 'border-gray-300 text-gray-700'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value={method}
-                        checked={paymentMethod === method}
-                        onChange={() => setPaymentMethod(method)}
-                        className="accent-pink-600"
-                      />
-                      {method}
-                    </label>
-                  ))}
+                <div className="space-y-2">
+                  <label
+                    className={`flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer text-sm sm:text-base ${
+                      paymentMethod === 'cod' ? 'border-pink-600 bg-pink-50 text-gray-900' : 'border-gray-300 text-gray-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="cod"
+                      checked={paymentMethod === 'cod'}
+                      onChange={() => setPaymentMethod('cod')}
+                      className="accent-pink-600"
+                    />
+                    Cash on Delivery
+                  </label>
+                  <label
+                    className={`flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer text-sm sm:text-base ${
+                      paymentMethod === 'cash' ? 'border-pink-600 bg-pink-50 text-gray-900' : 'border-gray-300 text-gray-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="cash"
+                      checked={paymentMethod === 'cash'}
+                      onChange={() => setPaymentMethod('cash')}
+                      className="accent-pink-600"
+                    />
+                    Cash
+                  </label>
+
+                  {paymentMethod === 'cash' && (
+                    <div className="ml-4 sm:ml-6 space-y-2 border-l-2 border-pink-200 pl-3 sm:pl-4 py-1">
+                      <p className="text-sm font-medium text-gray-700">Pay with JazzCash or Easypaisa:</p>
+                      {['JazzCash', 'Easypaisa'].map((method) => (
+                        <label
+                          key={method}
+                          className={`flex items-center gap-2 border rounded-lg px-3 py-2.5 cursor-pointer text-sm sm:text-base ${
+                            cashMethod === method ? 'border-pink-600 bg-pink-50 text-gray-900' : 'border-gray-300 text-gray-700'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="cashMethod"
+                            value={method}
+                            checked={cashMethod === method}
+                            onChange={() => setCashMethod(method)}
+                            className="accent-pink-600"
+                          />
+                          {method}
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </fieldset>
 

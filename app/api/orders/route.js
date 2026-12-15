@@ -3,6 +3,17 @@ import connectDB from '../../../lib/mongodb';
 import Order from '../../../models/Order';
 import { hasAdminRole, verifyAuthToken } from '../../../lib/auth';
 
+// Keep payment method names consistent (Cash click = JazzCash / Easypaisa)
+function normalizePaymentMethod(value) {
+  const text = String(value || '').trim();
+  const key = text.toLowerCase().replace(/[^a-z]/g, '');
+  if (key === 'jazzcash') return 'JazzCash';
+  if (key === 'easypaisa') return 'Easypaisa';
+  if (key === 'cash') return 'Cash';
+  if (key === 'cod' || key === 'cashondelivery') return 'Cash on Delivery';
+  return text || 'Cash on Delivery';
+}
+
 // Save a guest checkout order in MongoDB. This is intentionally public:
 // customers check out without any account. Name, an 11-digit phone number
 // and address are required, and the total is recomputed on the server.
@@ -12,7 +23,7 @@ export async function POST(request) {
     const customerName = String(body.customerName || body.name || '').trim();
     const phone = String(body.phone || '').trim();
     const address = String(body.address || '').trim();
-    const paymentMethod = String(body.paymentMethod || 'Cash on Delivery').trim() || 'Cash on Delivery';
+    const paymentMethod = normalizePaymentMethod(body.paymentMethod);
 
     if (!customerName || !phone || !address) {
       return NextResponse.json({ error: 'Please fill all fields' }, { status: 400 });
