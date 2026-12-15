@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import LogoutButton from '../components/LogoutButton';
+import BuyNowButton from '../components/BuyNowButton';
+import CheckoutModal from '../components/CheckoutModal';
+import OrderReceipt, { printReceiptArea } from '../components/OrderReceipt';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1556228720-195a672e8a03?q=80&w=800&auto=format&fit=crop';
 
@@ -40,6 +43,9 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState('');
   const [showCart, setShowCart] = useState(false);
   const [showOrders, setShowOrders] = useState(false);
+  const [receiptOrder, setReceiptOrder] = useState(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const productsLoadedRef = useRef(false);
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -90,10 +96,41 @@ export default function DashboardPage() {
       }
     };
 
-    loadProducts();
+    const loadCart = async () => {
+      try {
+        const savedCart = localStorage.getItem('cosmatics_cart');
+        if (savedCart) {
+          const parsedCart = JSON.parse(savedCart);
+          if (Array.isArray(parsedCart)) {
+            setCart(parsedCart);
+          }
+        }
+        if (localStorage.getItem('cosmatics_open_cart') === '1') {
+          localStorage.removeItem('cosmatics_open_cart');
+          setShowCart(true);
+          setTimeout(() => document.getElementById('dashboard-cart')?.scrollIntoView({ behavior: 'smooth' }), 300);
+        }
+      } catch {
+        setCart([]);
+      }
+    };
+
+    if (!productsLoadedRef.current) {
+      productsLoadedRef.current = true;
+      loadProducts();
+    }
     loadUser();
+    loadCart();
     loadOrders();
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cosmatics_cart', JSON.stringify(cart));
+    } catch {
+      // Ignore storage failures so shopping keeps working without persistence
+    }
+  }, [cart]);
 
   const addToCart = (product) => {
     setCart((prevCart) => {
@@ -103,6 +140,10 @@ export default function DashboardPage() {
       }
       return [...prevCart, { ...product, quantity: 1 }];
     });
+    setShowCart(true);
+    setShowOrders(false);
+    setReceiptOrder(null);
+    document.getElementById('dashboard-cart')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const removeFromCart = (productId) => {
@@ -117,22 +158,15 @@ export default function DashboardPage() {
     return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   };
 
-  const placeOrder = () => {
-    if (cart.length === 0) {
-      return;
-    }
-    const order = {
-      id: Date.now().toString(),
-      items: cart.map((item) => ({ title: item.title, price: item.price, quantity: item.quantity })),
-      total: getTotalPrice(),
-      date: new Date().toLocaleString(),
-    };
+  // Save a MongoDB-placed order into My Orders so its receipt can be shown again
+  const handleOrderPlaced = (order) => {
     const updatedOrders = [order, ...orders];
     setOrders(updatedOrders);
-    localStorage.setItem('cosmatics_orders', JSON.stringify(updatedOrders));
-    setCart([]);
-    setShowCart(false);
-    setShowOrders(true);
+    try {
+      localStorage.setItem('cosmatics_orders', JSON.stringify(updatedOrders));
+    } catch {
+      // Ignore storage failures; the order is still saved in MongoDB
+    }
   };
 
   const handleCategoryClick = (category) => {
@@ -167,7 +201,7 @@ export default function DashboardPage() {
               />
             </div>
             <div className="flex items-center gap-3 shrink-0">
-              <button type="button" onClick={() => { setShowCart((prev) => !prev); setShowOrders(false); document.getElementById('dashboard-cart')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-sm font-medium hover:text-pink-100">Cart ({getTotalItems()})</button>
+              <button type="button" onClick={() => { setShowCart((prev) => !prev); setShowOrders(false); setReceiptOrder(null); document.getElementById('dashboard-cart')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-sm font-medium hover:text-pink-100">Cart ({getTotalItems()})</button>
               <button type="button" onClick={() => { setShowOrders((prev) => !prev); setShowCart(false); document.getElementById('dashboard-orders')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-sm font-medium hover:text-pink-100">My Orders</button>
               {userName && <span className="hidden sm:inline text-sm font-medium">{userName}</span>}
               <LogoutButton />
@@ -229,12 +263,12 @@ export default function DashboardPage() {
                   key={category.name}
                   type="button"
                   onClick={() => handleCategoryClick(category.name)}
-                  className="group relative rounded-xl overflow-hidden border border-pink-100 shadow-sm hover:shadow-md transition-shadow text-left"
+                  className="relative rounded-xl overflow-hidden border border-pink-100 shadow-sm hover:shadow-md transition-shadow text-left"
                 >
                   <img
                     src={category.image}
                     alt={category.name}
-                    className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-44 object-cover"
                     onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
                   />
                   <span className="absolute inset-x-0 bottom-0 bg-pink-600/80 text-white font-semibold text-center py-2">{category.name}</span>
@@ -264,7 +298,7 @@ export default function DashboardPage() {
             {!loading && (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {filteredProducts.map((product) => (
-                  <div key={product.id} className="group relative bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden flex flex-col">
+                  <div key={product.id} className="relative bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow border border-gray-200 overflow-hidden flex flex-col">
                     {isDemo && (
                       <span className="absolute top-3 left-3 z-10 bg-pink-600 text-white text-xs font-semibold px-2 py-1 rounded-full">Demo</span>
                     )}
@@ -272,7 +306,7 @@ export default function DashboardPage() {
                       <img
                         src={product.image}
                         alt={product.title}
-                        className="w-full h-[220px] object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-[220px] object-cover"
                         onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
                       />
                     ) : (
@@ -282,16 +316,29 @@ export default function DashboardPage() {
                       <h3 className="font-semibold text-gray-900">{product.title}</h3>
                       {product.category && <p className="text-sm text-gray-500 mt-1">{product.category}</p>}
                       <p className="text-pink-600 font-bold mt-2">${product.price}</p>
-                      <button type="button" onClick={() => addToCart(product)} className="mt-auto pt-4">
-                        <span className="block px-4 py-2 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition-colors text-center">Add to Cart</span>
-                      </button>
+                      <div className="mt-auto pt-4 flex gap-2">
+                        <button type="button" onClick={() => addToCart(product)} className="flex-1 px-3 py-2 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition-colors text-center text-sm sm:text-base">Add to Cart</button>
+                        <BuyNowButton product={product} onPlaced={handleOrderPlaced} onOrderDone={() => setCart((prev) => prev.filter((item) => item.id !== product.id))} className="flex-1 px-3 py-2 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 transition-colors text-sm sm:text-base" />
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
             )}
 
-            <div id="dashboard-cart">
+            <div id="dashboard-receipt">
+            {receiptOrder && (
+              <div className="mb-10">
+                <OrderReceipt order={receiptOrder} />
+                <div className="no-print flex flex-col sm:flex-row gap-3 mt-4 max-w-md mx-auto">
+                  <button type="button" onClick={() => printReceiptArea()} className="flex-1 px-4 py-2 border-2 border-pink-600 text-pink-600 rounded-lg font-medium hover:bg-pink-50 transition-colors">Print Receipt</button>
+                  <button type="button" onClick={() => { setReceiptOrder(null); setShowOrders(false); document.getElementById('featured-products')?.scrollIntoView({ behavior: 'smooth' }); }} className="flex-1 px-4 py-2 bg-pink-600 text-white rounded-lg font-medium hover:bg-pink-700 transition-colors">Continue Shopping</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div id="dashboard-cart">
               {showCart && (
                 <section className="border-t-2 border-pink-100 pt-8 mt-12">
                   <h2 className="text-pink-600 text-xl font-bold mb-4">Cart ({getTotalItems()} items)</h2>
@@ -315,7 +362,7 @@ export default function DashboardPage() {
                     <p>Total Items: {getTotalItems()}</p>
                     <p>Total Price: ${getTotalPrice().toFixed(2)}</p>
                   </div>
-                  <button type="button" onClick={placeOrder} disabled={cart.length === 0} className={`px-6 py-3 text-white rounded-lg font-medium ${cart.length === 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700'}`}>Place Order</button>
+                  <button type="button" onClick={() => setCheckoutOpen(true)} disabled={cart.length === 0} className={`px-6 py-3 text-white rounded-lg font-medium ${cart.length === 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700'}`}>Checkout</button>
                 </section>
               )}
             </div>
@@ -329,9 +376,10 @@ export default function DashboardPage() {
                   ) : (
                     <div>
                       {orders.map((order) => (
-                        <div key={order.id} className="border border-pink-100 bg-white rounded-xl p-4 mb-3">
-                          <p className="text-gray-500 text-sm mb-2">{order.date}</p>
-                          {order.items.map((item, index) => (
+                <div key={order.id} className="border border-pink-100 bg-white rounded-xl p-4 mb-3">
+                  <p className="text-sm text-gray-500 mb-2">{order.date}</p>
+                  <button type="button" onClick={() => { setReceiptOrder(order); setTimeout(() => document.getElementById('dashboard-receipt')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className="mb-2 px-3 py-1 bg-pink-600 text-white text-xs font-medium rounded-lg hover:bg-pink-700 transition-colors">View Receipt</button>
+                  {order.items.map((item, index) => (
                             <p key={index} className="my-1">{item.title} x {item.quantity} = ${(item.price * item.quantity).toFixed(2)}</p>
                           ))}
                           <p className="font-bold mt-2">Total: ${Number(order.total).toFixed(2)}</p>
@@ -345,6 +393,17 @@ export default function DashboardPage() {
           </div>
         </section>
       </main>
+
+      <CheckoutModal
+        open={checkoutOpen}
+        items={cart}
+        onClose={() => setCheckoutOpen(false)}
+        onPlaced={handleOrderPlaced}
+        onDone={() => {
+          setCart([]);
+          setCheckoutOpen(false);
+        }}
+      />
 
       <footer className="bg-pink-700 text-white py-10 px-4">
         <div className="max-w-7xl mx-auto">

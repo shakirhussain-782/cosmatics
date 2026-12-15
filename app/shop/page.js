@@ -1,7 +1,9 @@
 'use client';
 
 // Import React hooks for state management and loading products on mount
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import BuyNowButton from '../components/BuyNowButton';
+import CheckoutModal from '../components/CheckoutModal';
 
 // Main customer shop page component showing only the MongoDB product list
 export default function ShopPage() {
@@ -13,9 +15,18 @@ export default function ShopPage() {
   const [loading, setLoading] = useState(true);
   // State: string to store any error returned while loading products from MongoDB
   const [loadError, setLoadError] = useState('');
+  // State: whether the checkout popup for the whole cart is open
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // Guard so products and cart load only once per mount
+  const loadedRef = useRef(false);
 
   // Load saved products from MongoDB through the products API on page mount
   useEffect(() => {
+    // Load products and the saved cart only once, even if effects re-run
+    if (loadedRef.current) {
+      return;
+    }
+    loadedRef.current = true;
     // Define the async loader that reads products for the cosmatics2 database
     const loadProducts = async () => {
       // Start loading before the products request begins
@@ -67,10 +78,45 @@ export default function ShopPage() {
     // Close the async products loader function
     };
 
+    // Define the async loader that restores the shared cart saved by the shop, home, and dashboard pages
+    const loadCart = async () => {
+      // Start restoring the cart inside a try block so bad saved data only starts an empty cart
+      try {
+        // Read the shared cart saved in this browser under the cosmatics_cart key
+        const savedCart = localStorage.getItem('cosmatics_cart');
+        // Parse the saved cart only when something was actually saved before
+        const parsedCart = savedCart ? JSON.parse(savedCart) : [];
+        // Restore the saved items so the cart survives page changes and reloads
+        setCart(Array.isArray(parsedCart) ? parsedCart : []);
+      // Start with an empty cart when saved cart data cannot be read
+      } catch {
+        // Keep the cart empty when saved cart data is broken
+        setCart([]);
+      // Close the catch block for restoring the shared cart
+      }
+    // Close the async shared cart loader function
+    };
+
     // Start loading products as soon as the shop page mounts
     loadProducts();
+    // Start restoring the shared cart as soon as the shop page mounts
+    loadCart();
   // Run the loader only once when the shop page first mounts
   }, []);
+
+  // Save the shared cart whenever it changes so add to cart survives reloads
+  useEffect(() => {
+    // Start saving inside a try block so storage failures never break shopping
+    try {
+      // Write the current cart into the shared cosmatics_cart browser key
+      localStorage.setItem('cosmatics_cart', JSON.stringify(cart));
+    // Ignore storage failures and keep shopping with the in-memory cart only
+    } catch {
+      // Keep the in-memory cart working even when storage is unavailable
+    // Close the catch block for saving the shared cart
+    }
+  // Re-save the shared cart after every cart change
+  }, [cart]);
 
   // Function to add a product to the customer cart
   const addToCart = (product) => {
@@ -87,16 +133,9 @@ export default function ShopPage() {
       return [...prevCart, { ...product, quantity: 1 }];
     // Close the cart updater function
     });
-  // Close the add to cart function
-  };
-
-  // Function to buy a product immediately by adding it and showing the cart
-  const buyNow = (product) => {
-    // Add the selected product to the customer cart
-    addToCart(product);
-    // Scroll down to the cart so the customer can complete the purchase
+    // Scroll down to the order screen right after adding so the customer sees the cart
     document.getElementById('shop-cart')?.scrollIntoView({ behavior: 'smooth' });
-  // Close the buy now function
+  // Close the add to cart function
   };
 
   // Function to remove an item from the customer cart
@@ -118,22 +157,6 @@ export default function ShopPage() {
     // Sum up price multiplied by quantity for every cart item
     return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   // Close the total price function
-  };
-
-  // Function to place the customer order from the cart
-  const handleBuyNow = () => {
-    // Stop when the cart is empty and nothing can be bought
-    if (cart.length === 0) {
-      // Tell the customer the cart is empty
-      alert('Cart is empty!');
-      // Exit the buy handler after showing the empty cart message
-      return;
-    }
-    // Show a simple order confirmation with the cart totals
-    alert(`Order placed successfully!\nItems: ${getTotalItems()}\nTotal: $${getTotalPrice().toFixed(2)}`);
-    // Clear the cart after the order is placed
-    setCart([]);
-  // Close the buy now checkout function
   };
 
   // Render the customer shop page with only the product list and cart
@@ -158,11 +181,11 @@ export default function ShopPage() {
       )}
 
       {/* Product grid showing only saved MongoDB products */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px', marginBottom: '40px' }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
         {/* Map through MongoDB products and render one customer card for each */}
         {products.map((product) => (
           // Customer product card container for one saved product
-          <div key={product.id} style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px' }}>
+          <div key={product.id} className="bg-white hover:shadow-lg transition-shadow h-full" style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', display: 'flex', flexDirection: 'column' }}>
             {/* Saved product image when the admin entered an image URL */}
             {product.image ? (
               // Product image shown at the top of the customer card
@@ -186,11 +209,11 @@ export default function ShopPage() {
             {/* Product description saved in MongoDB */}
             <p style={{ fontSize: '14px', color: '#555', margin: '10px 0', minHeight: '60px' }}>{product.description}</p>
             {/* Buy and add to cart actions for the customer */}
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '10px', marginTop: 'auto' }}>
               {/* Add to cart button that adds this product to the cart */}
               <button type="button" onClick={() => addToCart(product)} style={{ flex: 1, padding: '10px', backgroundColor: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '15px' }}>Add to Cart</button>
-              {/* Buy now button that adds this product and shows the cart */}
-              <button type="button" onClick={() => buyNow(product)} style={{ flex: 1, padding: '10px', backgroundColor: '#e91e63', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '15px' }}>Buy Now</button>
+              {/* Buy now button that opens the checkout popup for this product */}
+              <BuyNowButton product={product} onOrderDone={() => setCart([])} className="flex-1 px-2 py-2.5 bg-pink-600 text-white rounded font-medium hover:bg-pink-700 transition-colors text-[15px]" />
             {/* Close the product action buttons row */}
             </div>
           {/* Close the customer product card */}
@@ -246,9 +269,17 @@ export default function ShopPage() {
         </div>
 
         {/* Buy now checkout button for the whole cart */}
-        <button type="button" onClick={handleBuyNow} disabled={cart.length === 0} style={{ marginTop: '15px', padding: '12px 24px', backgroundColor: cart.length === 0 ? '#ccc' : '#e91e63', color: 'white', border: 'none', borderRadius: '4px', cursor: cart.length === 0 ? 'not-allowed' : 'pointer', fontSize: '16px' }}>Buy Now</button>
+        <button type="button" onClick={() => setCheckoutOpen(true)} disabled={cart.length === 0} style={{ marginTop: '15px', padding: '12px 24px', backgroundColor: cart.length === 0 ? '#ccc' : '#e91e63', color: 'white', border: 'none', borderRadius: '4px', cursor: cart.length === 0 ? 'not-allowed' : 'pointer', fontSize: '16px' }}>Buy Now</button>
       {/* Close the customer cart section */}
       </section>
+
+      {/* Checkout popup for the whole cart; receipt, print and download happen inside it */}
+      <CheckoutModal
+        open={checkoutOpen}
+        items={cart}
+        onClose={() => setCheckoutOpen(false)}
+        onDone={() => { setCart([]); setCheckoutOpen(false); }}
+      />
     {/* Close the shop page container */}
     </div>
   // Close the shop page return statement

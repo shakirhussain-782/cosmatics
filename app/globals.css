@@ -24,3 +24,27 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Print only the receipt: window.print() adds .receipt-printing to <html>,
+   then every element except the receipt area is hidden on paper. */
+@media print {
+  html.receipt-printing body * {
+    visibility: hidden;
+    overflow: visible !important;
+  }
+  html.receipt-printing #receipt-print-area,
+  html.receipt-printing #receipt-print-area * {
+    visibility: visible;
+  }
+  html.receipt-printing #receipt-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    box-shadow: none !important;
+  }
+  html.receipt-printing .no-print {
+    display: none !important;
+  }
+}
