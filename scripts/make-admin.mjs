@@ -56,7 +56,7 @@ const user = await User.findOneAndUpdate({ email }, { $set: { role } }, { return
 // Stop when no account exists for the entered email
 if (!user) {
   // Tell the developer the account must sign up before it can become admin
-  console.error(`No account found for ${email}. Sign up with that email first, then run this again.`);
+  console.error(`No account found for ${email}. Create that account in MongoDB first, then run this again.`);
   // Disconnect before exiting so no database handle stays open
   await mongoose.disconnect();
   // Exit nonzero so the failure is visible to the developer

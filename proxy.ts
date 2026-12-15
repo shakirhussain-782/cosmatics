@@ -1,20 +1,38 @@
 import { NextResponse } from "next/server";
 import { hasAdminRole, verifyAuthToken } from "./lib/auth";
 
-// Login gate: signed-out visitors go to /login, and only accounts with the
-// admin role may open /admin pages (other than the hidden /admin/login page).
+// Public browsing: the whole shop is open without an account and there is no
+// client login or signup. The only sign-in is the hidden admin login at
+// /admin/login, and only admin sessions may open admin-protected areas.
 export default function proxy(request) {
   const pathname = request.nextUrl.pathname;
+  const normalized =
+    pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
-  const isAdminLoginPage = pathname === "/admin/login";
-  const isAuthPage =
-    pathname === "/login" ||
-    pathname === "/signup" ||
-    pathname === "/signin" ||
-    isAdminLoginPage;
-  const isAuthApi = pathname.startsWith("/api/auth/");
+  // Client login/signup no longer exist: send those URLs (and the legacy
+  // /signin alias) to the home page.
+  if (normalized === "/login" || normalized === "/signup" || normalized === "/signin") {
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = "/";
+    homeUrl.search = "";
+    return NextResponse.redirect(homeUrl);
+  }
 
-  if (isAuthPage || isAuthApi) {
+  // The hidden admin sign-in page itself is always reachable.
+  if (normalized === "/admin/login") {
+    return NextResponse.next();
+  }
+
+  const isAdminPage = normalized.startsWith("/admin");
+  const isOrdersPage = normalized === "/orders";
+  const isProductWrite =
+    normalized.startsWith("/api/products") &&
+    ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+  const isProtected = isAdminPage || isOrdersPage || isProductWrite;
+
+  // Everything else (home, shop, products, dashboard, product reads, ...) is
+  // public and needs no account.
+  if (!isProtected) {
     return NextResponse.next();
   }
 
@@ -22,30 +40,23 @@ export default function proxy(request) {
   const user = verifyAuthToken(token);
 
   if (!user) {
-    if (pathname.startsWith("/api/")) {
+    if (normalized.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.search = "";
-    return NextResponse.redirect(loginUrl);
+    const adminLoginUrl = request.nextUrl.clone();
+    adminLoginUrl.pathname = "/admin/login";
+    adminLoginUrl.search = "";
+    return NextResponse.redirect(adminLoginUrl);
   }
 
-  const isAdminPage = pathname.startsWith("/admin") && !isAdminLoginPage;
-  const isOrdersPage = pathname === "/orders";
-  const isProductWrite =
-    pathname.startsWith("/api/products") &&
-    ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
-
-  if ((isAdminPage || isOrdersPage || isProductWrite) && !hasAdminRole(user)) {
-    if (pathname.startsWith("/api/")) {
+  if (!hasAdminRole(user)) {
+    if (normalized.startsWith("/api/")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    // Normal users/clients are sent to the client login, never into /admin.
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.search = "";
-    return NextResponse.redirect(loginUrl);
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = "/";
+    homeUrl.search = "";
+    return NextResponse.redirect(homeUrl);
   }
 
   return NextResponse.next();

@@ -99,10 +99,6 @@ export default function AdminLoginPage() {
             {isSubmitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
-        <p className="mt-6 text-center text-sm text-gray-500">
-          <a href="/login" className="text-pink-600 font-medium hover:underline">Back to customer sign in</a>
-        </p>
       </div>
     </div>
   );

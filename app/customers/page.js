@@ -18,8 +18,6 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   // State for error messages from database operations
   const [error, setError] = useState('');
-  // State for currently logged in user session (null if not logged in)
-  const [currentUser, setCurrentUser] = useState(null);
   // State for new customer form name input
   const [name, setName] = useState('');
   // State for new customer form phone input
@@ -30,13 +28,9 @@ export default function CustomersPage() {
   const [editName, setEditName] = useState('');
   // State for edit form phone input
   const [editPhone, setEditPhone] = useState('');
-  // State to show or hide the login form
-  const [showLogin, setShowLogin] = useState(true);
 
-  // Check if current user has Owner role
-  const isOwner = currentUser && currentUser.role === 'Owner';
-  // Check if current user has Staff role
-  const isStaff = currentUser && currentUser.role === 'Staff';
+  // No login on this page: visitors manage the demo customer list directly
+  const isOwner = true;
 
   // Load customers from MongoDB on component mount
   useEffect(() => {
@@ -60,25 +54,6 @@ export default function CustomersPage() {
     // Start loading customers
     loadCustomers();
   }, []);
-
-  // Handle login form submission
-  const handleLogin = (e) => {
-    // Prevent page reload on form submit
-    e.preventDefault();
-    // TODO: validate credentials against database and create session
-    // Set session user as Owner for demo purposes
-    setCurrentUser({ name: 'Owner User', role: 'Owner' });
-    // Hide login form after successful login
-    setShowLogin(false);
-  };
-
-  // Handle logout to end user session
-  const handleLogout = () => {
-    // Clear current user session
-    setCurrentUser(null);
-    // Show login form again after logout
-    setShowLogin(true);
-  };
 
   // Handle name input change for add customer form
   const handleNameChange = (e) => {
@@ -205,38 +180,6 @@ export default function CustomersPage() {
     setEditPhone('');
   };
 
-  // Show login page if user is not authenticated
-  if (!currentUser) {
-    return (
-      <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif', maxWidth: '400px', margin: '0 auto' }}>
-        {/* Page heading */}
-        <h1>Login</h1>
-        {/* Login form with role selection */}
-        <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {/* Username label */}
-          <label>Username</label>
-          {/* Username input field */}
-          <input type="text" required style={{ padding: '8px' }} />
-          {/* Password label */}
-          <label>Password</label>
-          {/* Password input field */}
-          <input type="password" required style={{ padding: '8px' }} />
-          {/* Role label */}
-          <label>Role</label>
-          {/* Role dropdown for Owner or Staff */}
-          <select style={{ padding: '8px' }}>
-            <option value="Owner">Owner</option>
-            <option value="Staff">Staff</option>
-          </select>
-          {/* Submit button to log in */}
-          <button type="submit" style={{ padding: '8px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Login</button>
-        </form>
-        {/* Role description note */}
-        <p>Owner can see all and manage customers. Staff can only see customers.</p>
-      </div>
-    );
-  }
-
   // Show loading state while fetching customers
   if (loading) return <div>Loading customers...</div>;
 
@@ -250,8 +193,6 @@ export default function CustomersPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         {/* Customers page title */}
         <h1>Customers</h1>
-        {/* Logout button showing current user role */}
-        <button onClick={handleLogout} style={{ padding: '8px 16px' }}>Logout ({currentUser.role})</button>
       </div>
 
       {/* Add customer form - Owner only */}
@@ -375,12 +316,6 @@ export default function CustomersPage() {
         </section>
       )}
 
-      {/* Staff restriction notice */}
-      {isStaff && (
-        <div style={{ marginTop: '20px', padding: '10px', backgroundColor: '#fff3cd', color: '#856404', borderRadius: '4px' }}>
-          Notice: Staff can only view customers. Add, edit, and delete are restricted to Owner.
-        </div>
-      )}
     </div>
   );
 }
