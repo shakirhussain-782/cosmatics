@@ -10,10 +10,9 @@ export function GET(request) {
   const token = request.cookies.get('auth_token')?.value;
   // Verify the cookie signature and expiry before trusting its user
   const user = verifyAuthToken(token);
-  // Stop with unauthorized when there is no valid signed-in session
+  // Return null user with 200 so public pages checking session state do not trigger 401 console errors
   if (!user) {
-    // Return an unauthorized JSON response for signed-out visitors
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ user: null });
   }
   // Return the signed-in user name and email for the client dashboard
   return NextResponse.json({ user: { name: user.name, email: user.email, role: user.role === 'admin' ? 'admin' : 'client' } });

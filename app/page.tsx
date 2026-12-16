@@ -1,6 +1,8 @@
 import Link from "next/link";
 // Import Suspense so the MongoDB product section can stream in after loading
 import { Suspense } from "react";
+// Defer the live MongoDB product query until the request reaches the server
+import { io } from "next/cache";
 // Import connection so the user bar waits for a real request at runtime
 import { connection } from "next/server";
 // Import cookies so the home navbar can read the signed-in session
@@ -31,6 +33,8 @@ const navLinks = [
 
 // Load the newest saved products from MongoDB for the home page section
 async function BestSellingProducts() {
+  await io();
+
   // Start with an empty list so no default products are ever shown
   let bestProducts: { id: string; name: string; price: number; oldPrice?: number; image: string; category: string }[] = [];
   // Read products from MongoDB so database errors show the empty state

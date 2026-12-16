@@ -2,7 +2,7 @@ import { after, NextResponse } from 'next/server';
 import connectDB from '../../../lib/mongodb';
 import Order from '../../../models/Order';
 import { hasAdminRole, verifyAuthToken } from '../../../lib/auth';
-import { sendEmail } from '../../../lib/mailer';
+import { sendEmail, verifyTransporter } from '../../../lib/mailer';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -14,68 +14,140 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function formatOrderDate(value) {
+  return value ? new Date(value).toLocaleString() : new Date().toLocaleString();
+}
+
 function orderItemsHtml(items) {
   return items.map((item) => `
     <tr>
-      <td style="padding:8px;border-bottom:1px solid #eee;overflow-wrap:anywhere">${escapeHtml(item.name)}</td>
-      <td style="padding:8px;border-bottom:1px solid #eee;overflow-wrap:anywhere">${item.quantity}</td>
-      <td style="padding:8px;border-bottom:1px solid #eee;overflow-wrap:anywhere">$${item.price.toFixed(2)}</td>
-      <td style="padding:8px;border-bottom:1px solid #eee;overflow-wrap:anywhere">$${(item.price * item.quantity).toFixed(2)}</td>
+      <td style="padding:8px 4px;border-bottom:1px dashed #e5e7eb;overflow-wrap:anywhere">${escapeHtml(item.name)} (${item.quantity} x $${item.price.toFixed(2)})</td>
+      <td style="padding:8px 4px;border-bottom:1px dashed #e5e7eb;text-align:right;white-space:nowrap"><strong>$${(item.price * item.quantity).toFixed(2)}</strong></td>
     </tr>
   `).join('');
 }
 
-function orderEmailHtml(title, order, includeCustomerEmail = false) {
-  const date = new Date(order.createdAt).toLocaleString();
+function orderReceiptEmailHtml(order) {
+  const orderId = String(order.id || order._id || '');
+  const date = formatOrderDate(order.createdAt);
+  const items = Array.isArray(order.items) ? order.items : [];
+  const totalAmount = Number(order.totalAmount ?? 0);
+
   return `
-    <div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#222;line-height:1.5">
-      <h1 style="color:#be185d">${title}</h1>
-      <p><strong>Order ID:</strong> ${escapeHtml(order._id)}</p>
-      <p><strong>Date:</strong> ${escapeHtml(date)}</p>
-      <p><strong>Customer Name:</strong> ${escapeHtml(order.customerName)}</p>
-      <p><strong>Customer Phone:</strong> ${escapeHtml(order.phone)}</p>
-      ${includeCustomerEmail ? `<p><strong>Customer Email:</strong> ${escapeHtml(order.customerEmail)}</p>` : ''}
-      <p><strong>Address:</strong> ${escapeHtml(order.address)}</p>
-      <table style="width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:13px">
-        <thead>
-          <tr>
-            <th style="padding:8px 4px;border-bottom:2px solid #ddd;overflow-wrap:anywhere">Product Name</th>
-            <th style="padding:8px 4px;border-bottom:2px solid #ddd;overflow-wrap:anywhere">Quantity</th>
-            <th style="padding:8px 4px;border-bottom:2px solid #ddd;overflow-wrap:anywhere">Price</th>
-            <th style="padding:8px 4px;border-bottom:2px solid #ddd;overflow-wrap:anywhere">Total</th>
-          </tr>
-        </thead>
-        <tbody>${orderItemsHtml(order.items)}</tbody>
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;background:#ffffff;border:2px dashed #f9a8d4;border-radius:12px;padding:24px;color:#111827;line-height:1.5">
+      <h2 style="text-align:center;color:#db2777;margin:0 0 4px;font-size:24px">Cosmatics</h2>
+      <p style="text-align:center;font-weight:600;margin:0 0 16px">Order Receipt</p>
+
+      <div style="font-size:14px;color:#374151">
+        <p style="margin:6px 0"><strong>Order ID:</strong> ${escapeHtml(orderId)}</p>
+        <p style="margin:6px 0"><strong>Date:</strong> ${escapeHtml(date)}</p>
+        <p style="margin:6px 0"><strong>Customer Name:</strong> ${escapeHtml(order.customerName)}</p>
+        <p style="margin:6px 0"><strong>Phone Number:</strong> ${escapeHtml(order.phone)}</p>
+        <p style="margin:6px 0"><strong>Customer Email:</strong> ${escapeHtml(order.customerEmail)}</p>
+        <p style="margin:6px 0"><strong>Address:</strong> ${escapeHtml(order.address)}</p>
+        <p style="margin:6px 0"><strong>Payment Method:</strong> ${escapeHtml(order.paymentMethod)}</p>
+      </div>
+
+      <hr style="border:none;border-top:1px dashed #d1d5db;margin:16px 0" />
+
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tbody>${orderItemsHtml(items)}</tbody>
       </table>
-      <p style="font-size:18px"><strong>Total Amount: $${order.totalAmount.toFixed(2)}</strong></p>
-      <p><strong>Payment Method:</strong> ${escapeHtml(order.paymentMethod)}</p>
+
+      <hr style="border:none;border-top:1px dashed #d1d5db;margin:16px 0" />
+
+      <p style="font-size:18px;font-weight:700;color:#db2777;margin:0">
+        Total Amount: $${totalAmount.toFixed(2)}
+      </p>
+      <p style="text-align:center;font-size:12px;color:#6b7280;margin:16px 0 0">Thank you for shopping with Cosmatics!</p>
     </div>
   `;
 }
 
-function sendOrderEmails(order) {
+function orderReceiptEmailText(order) {
+  const orderId = String(order.id || order._id || '');
+  const date = formatOrderDate(order.createdAt);
+  const items = Array.isArray(order.items) ? order.items : [];
+  const totalAmount = Number(order.totalAmount ?? 0);
+
+  return [
+    'Cosmatics',
+    'Order Receipt',
+    '------------------------',
+    `Order ID: ${orderId}`,
+    `Date: ${date}`,
+    `Customer Name: ${order.customerName}`,
+    `Phone Number: ${order.phone}`,
+    `Customer Email: ${order.customerEmail}`,
+    `Address: ${order.address}`,
+    `Payment Method: ${order.paymentMethod}`,
+    '------------------------',
+    ...items.map((item) => `${item.name} x ${item.quantity} ($${item.price.toFixed(2)} each) = $${(item.price * item.quantity).toFixed(2)}`),
+    '------------------------',
+    `Total Amount: $${totalAmount.toFixed(2)}`,
+    '',
+    'Thank you for shopping with Cosmatics!',
+  ].join('\n');
+}
+
+function logEmailError(error) {
+  console.error('EMAIL ERROR:', error);
+  if (Array.isArray(error?.errors) && error.errors.length > 0) {
+    console.error(
+      'EMAIL ERROR DETAILS:',
+      error.errors.map((err) => `${err.code || 'ERR'}: ${err.message}`).join(' | ')
+    );
+  }
+}
+
+async function sendOrderEmails(order) {
+  const orderId = String(order.id || order._id || '');
+  const customerEmail = order.customerEmail;
+  const adminEmail = process.env.EMAIL_USER;
+  const html = orderReceiptEmailHtml(order);
+  const text = orderReceiptEmailText(order);
+
+  try {
+    await verifyTransporter();
+  } catch (error) {
+    logEmailError(error);
+  }
+
   const jobs = [
     {
-      label: 'customer',
-      to: order.customerEmail,
-      subject: 'Your Order is Confirmed - Mushtaq Cosmetic Store',
-      html: `<p>Thank you for your order! Your order is confirmed.</p>${orderEmailHtml('Order Confirmed', order)}`,
+      label: 'Customer',
+      to: customerEmail,
+      subject: `Your Cosmatics Order Confirmed - Order ID: ${orderId}`,
+      html,
+      text,
     },
     {
-      label: 'admin',
-      to: process.env.EMAIL_USER,
-      subject: 'New Order Received - Mushtaq Cosmetic Store',
-      html: orderEmailHtml('New Order Alert', order, true),
+      label: 'Admin',
+      to: adminEmail,
+      subject: `New Order Received - Order ID: ${orderId}`,
+      html,
+      text,
     },
   ];
 
-  return Promise.allSettled(jobs.map((job) => sendEmail(job))).then((results) => {
-    results.forEach((result, index) => {
-      if (result.status === 'rejected') {
-        console.error(`Failed to send ${jobs[index].label} order email for ${order._id}:`, result.reason);
+  console.log('Sending Customer Email to:', customerEmail);
+  console.log('Sending Admin Email to:', adminEmail);
+
+  await Promise.all(
+    jobs.map(async (job) => {
+      try {
+        const info = await sendEmail({
+          to: job.to,
+          subject: job.subject,
+          html: job.html,
+          text: job.text,
+        });
+        console.log(`${job.label} Email sent successfully:`, info.messageId, info.response);
+      } catch (error) {
+        logEmailError(error);
       }
-    });
-  });
+    })
+  );
 }
 
 // Keep payment method names consistent (Cash click = JazzCash / Easypaisa)

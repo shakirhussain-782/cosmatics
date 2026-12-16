@@ -12,8 +12,9 @@ export default function LogoutButton() {
     (async () => {
       try {
         const response = await fetch('/api/auth/me');
+        const data = response.ok ? await response.json().catch(() => null) : null;
         if (!cancelled) {
-          setIsSignedIn(response.ok);
+          setIsSignedIn(Boolean(data?.user));
         }
       } catch {
         if (!cancelled) {
