@@ -16,6 +16,7 @@ const orderSchema = new mongoose.Schema(
   {
     customerName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
+    customerEmail: { type: String, required: true, trim: true, lowercase: true },
     address: { type: String, required: true, trim: true },
     paymentMethod: { type: String, default: 'Cash on Delivery', trim: true },
     items: { type: [orderItemSchema], required: true },

@@ -10,6 +10,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
   const [step, setStep] = useState('form');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [cashMethod, setCashMethod] = useState('JazzCash');
@@ -27,6 +28,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
       setStep('form');
       setName(initialCustomerName || '');
       setPhone('');
+      setEmail('');
       setAddress('');
       setPaymentMethod('cod');
       setCashMethod('JazzCash');
@@ -96,6 +98,10 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
       setError('Please enter a valid 11-digit phone number');
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address');
+      return;
+    }
     if (lines.length === 0) {
       setError('Cart is empty');
       return;
@@ -109,6 +115,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
         body: JSON.stringify({
           customerName: name.trim(),
           phone: phone.trim(),
+          customerEmail: email.trim(),
           address: address.trim(),
           paymentMethod: effectivePaymentMethod,
           items: lines.map((line) => ({ productId: line.id, name: line.title, price: line.price, quantity: line.quantity })),
@@ -126,6 +133,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
         date: saved.createdAt ? new Date(saved.createdAt).toLocaleString() : new Date().toLocaleString(),
         customerName: saved.customerName || name.trim(),
         phone: saved.phone || phone.trim(),
+        customerEmail: saved.customerEmail || email.trim(),
         address: saved.address || address.trim(),
         paymentMethod: saved.paymentMethod || effectivePaymentMethod,
         items: (saved.items || lines).map((item) => ({
@@ -220,6 +228,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
                   onChange={(e) => { setName(e.target.value); setError(''); }}
                   placeholder="Enter your full name"
                   autoComplete="name"
+                  required
                   className={inputClass}
                 />
               </div>
@@ -234,9 +243,24 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
                   onChange={(e) => { setPhone(e.target.value); setError(''); }}
                   placeholder="11-digit mobile number"
                   autoComplete="tel"
+                  required
                   className={inputClass}
                 />
                 <p className="text-xs text-gray-400 mt-1">Enter an 11-digit mobile number, e.g. 03001234567</p>
+              </div>
+
+              <div>
+                <label htmlFor="checkout-email" className="block text-sm font-medium text-gray-700 mb-1">Customer Email *</label>
+                <input
+                  id="checkout-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  required
+                  className={inputClass}
+                />
               </div>
 
               <div>
@@ -248,6 +272,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
                   placeholder="Enter your full address"
                   autoComplete="street-address"
                   rows={3}
+                  required
                   className={inputClass}
                 />
               </div>

@@ -14,6 +14,7 @@ function normalizeOrder(order) {
     date: order?.date || (order?.createdAt ? new Date(order.createdAt).toLocaleString() : ''),
     customerName: order?.customerName || order?.customer || '',
     phone: order?.phone || '',
+    customerEmail: order?.customerEmail || '',
     address: order?.address || '',
     paymentMethod: order?.paymentMethod || 'Cash on Delivery',
     items,
@@ -32,6 +33,7 @@ export function receiptToText(order) {
     `Date: ${o.date}`,
     `Customer Name: ${o.customerName}`,
     `Phone Number: ${o.phone}`,
+    ...(o.customerEmail ? [`Customer Email: ${o.customerEmail}`] : []),
     `Address: ${o.address}`,
     '------------------------',
     ...o.items.map((item) => `${item.title} x ${item.quantity} = $${(item.price * item.quantity).toFixed(2)}`),
@@ -67,6 +69,7 @@ export default function OrderReceipt({ order }) {
         <p className="flex flex-wrap justify-between gap-2"><span className="text-gray-500">Date:</span><span className="font-medium text-right">{o.date}</span></p>
         <p className="flex flex-wrap justify-between gap-2"><span className="text-gray-500">Customer Name:</span><span className="font-medium text-right">{o.customerName}</span></p>
         <p className="flex flex-wrap justify-between gap-2"><span className="text-gray-500">Phone Number:</span><span className="font-medium text-right">{o.phone}</span></p>
+        {o.customerEmail && <p className="flex flex-wrap justify-between gap-2"><span className="text-gray-500">Customer Email:</span><span className="font-medium text-right break-all">{o.customerEmail}</span></p>}
         <p className="flex flex-wrap justify-between gap-2"><span className="text-gray-500">Address:</span><span className="font-medium text-right">{o.address}</span></p>
         <p className="flex flex-wrap justify-between gap-2"><span className="text-gray-500">Payment Method:</span><span className="font-medium text-right">{o.paymentMethod}</span></p>
       </div>

@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Order email notifications
+
+Set `EMAIL_USER` to the Gmail account used to send store notifications and `EMAIL_PASS` to that account's Google App Password. Add both values to `.env.local` for local development and to the deployment platform's environment-variable settings for production. Do not commit actual credentials. Restart or redeploy after changing environment variables.
+
+The order endpoint saves the order before sending customer and admin notifications. Email failures are logged and do not undo or prevent order confirmation. To send a test email to the configured admin address, make an authenticated `POST /api/send-mail` request with the admin `auth_token` cookie.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
