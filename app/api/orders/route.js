@@ -130,6 +130,7 @@ async function sendOrderEmails(order) {
     },
   ];
 
+  console.log('CALLING SEND EMAIL NOW, Customer Email:', customerEmail);
   console.log('Sending Customer Email to:', customerEmail);
   console.log('Sending Admin Email to:', adminEmail);
 
@@ -148,6 +149,7 @@ async function sendOrderEmails(order) {
       }
     })
   );
+  console.log('EMAIL FUNCTION FINISHED');
 }
 
 // Keep payment method names consistent (Cash click = JazzCash / Easypaisa)
@@ -165,6 +167,7 @@ function normalizePaymentMethod(value) {
 // customers check out without any account. Customer details are required,
 // and the total is recomputed on the server.
 export async function POST(request) {
+  console.log('API HIT - ORDER RECEIVED');
   try {
     const body = await request.json().catch(() => ({}));
     const customerName = String(body.customerName || body.name || '').trim();

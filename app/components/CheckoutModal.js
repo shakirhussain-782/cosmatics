@@ -88,6 +88,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
   };
 
   const handleConfirmOrder = async () => {
+    console.log("ORDER BUTTON CLICKED");
     setError('');
 
     if (!name.trim() || !phone.trim() || !address.trim()) {
@@ -109,6 +110,7 @@ export default function CheckoutModal({ open, items = [], onClose, onDone, onPla
 
     setPlacing(true);
     try {
+      console.log("SAVING ORDER TO API");
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
